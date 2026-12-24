@@ -1,0 +1,38 @@
+# Model files (published in Releases)
+*.keras
+*.onnx
+*.h5
+saved_model/
+models/
+
+# Datasets
+data/
+datasets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+
+# App signing keys
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
