@@ -127,3 +127,16 @@ def test_real_model_smoke(make_image):
     assert p.shape == (1,) and 0.0 <= float(p[0]) <= 1.0
     batch = np.concatenate([to_tensor(make_image((200, 160, 140)), 224)] * 2)
     assert clf.predict(batch).shape == (2,)
+
+
+def test_tta_views_shapes_and_flips():
+    from app.preprocess import tta_views
+
+    img = Image.new("RGB", (300, 200), (0, 0, 0))
+    img.paste((255, 0, 0), (50, 0, 150, 100))  # red block top-left of the 200x200 center square
+    v = tta_views(img, 224)
+    assert v.shape == (8, 224, 224, 3) and v.dtype == np.float32 and v.flags.c_contiguous
+    assert v[0, 10, 10, 0] > 200  # original: red at top-left
+    assert v[1, 10, 213, 0] > 200  # left-right flip: red at top-right
+    assert v[2, 213, 10, 0] > 200  # up-down flip: red at bottom-left
+    assert v[3, 213, 213, 0] > 200  # rotated 180: red at bottom-right
