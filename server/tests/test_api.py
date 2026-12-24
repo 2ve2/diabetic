@@ -123,10 +123,12 @@ def test_real_model_smoke(make_image):
 
     t = load_thresholds(REAL_MODELS / "thresholds.json")
     clf = Classifier(REAL_MODELS / "diabstep_model.onnx")
-    p = clf.predict(to_tensor(make_image((200, 160, 140)), t.img_size))
-    assert p.shape == (1,) and 0.0 <= float(p[0]) <= 1.0
-    batch = np.concatenate([to_tensor(make_image((200, 160, 140)), 224)] * 2)
-    assert clf.predict(batch).shape == (2,)
+    out = clf.predict(to_tensor(make_image((200, 160, 140)), t.img_size))
+    assert out.shape[0] == 1 and np.all((out >= 0) & (out <= 1))
+    result, q = t.decide(out[0])
+    assert result in t.results and 0.0 <= q <= 1.0
+    batch = np.concatenate([to_tensor(make_image((200, 160, 140)), t.img_size)] * 2)
+    assert clf.predict(batch).shape[0] == 2
 
 
 def test_tta_views_shapes_and_flips():
