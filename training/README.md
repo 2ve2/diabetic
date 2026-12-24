@@ -16,7 +16,14 @@
 5. Second run: set `MODE = "final"` and `ARCH = "<best>"`, then Save & Run All again (about 3–8 h). Outputs: `diabstep_model.onnx`, `thresholds.json`, `report_final.json`, `oof.npz`.
 6. Copy `diabstep_model.onnx` and `thresholds.json` into `server/models/`.
 
-On Colab: upload the notebook, Runtime → Change runtime type → T4 GPU → Run all, and keep the tab open. Free Colab sessions can stop after a few hours, so prefer Kaggle for `final`.
+## Run on Colab
+
+1. colab.research.google.com → File → Upload notebook → `DiabStep_Training_v4.ipynb`.
+2. Runtime → Change runtime type → **T4 GPU**.
+3. Set `MODE` (and `ARCH` for `final`) in the second cell, then Runtime → **Run all**. Allow Google Drive access when asked.
+4. Outputs and progress go to `MyDrive/diabstep_v4/`. Free sessions can drop after a few hours: run all again and it resumes. Compare skips finished architectures; final loads finished folds. Progress is reused only when the data is identical (checked by a fingerprint).
+
+Kaggle also resumes within its `/kaggle/working` output, but a new version starts with an empty folder.
 
 ## Smoke test locally (CPU, a few minutes)
 

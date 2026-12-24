@@ -17,7 +17,9 @@
 # 3. **Save Version ← Save & Run All (Commit)**. يشتغل في الخلفية ولا تحتاج تخلي الصفحة مفتوحة.
 # 4. بعد ما يخلص: افتح الـ Version ← **Output** ونزّل الملفات.
 #
-# **على Colab:** Runtime ← Change runtime type ← T4 GPU ← Run all. لا تقفل الصفحة.
+# **على Colab:** Runtime ← Change runtime type ← **T4 GPU** ← Run all، ووافق على ربط Google Drive.
+# النتائج تنحفظ في مجلد `diabstep_v4` في Drive بعد كل خطوة. إذا انقطعت الجلسة، شغّل Run all من جديد،
+# ويكمل من حيث وقف بدل ما يبدأ من الصفر.
 
 # %%
 import os
@@ -55,6 +57,15 @@ ON_COLAB = "google.colab" in sys.modules or os.path.exists("/content")
 WORK = Path(os.environ.get("DIABSTEP_WORK", "/kaggle/working" if ON_KAGGLE else "/content" if ON_COLAB else "./work"))
 DATA = Path(os.environ.get("DIABSTEP_DATA", WORK / "data"))
 OUT = WORK / "output"
+if ON_COLAB and not ON_KAGGLE and "DIABSTEP_WORK" not in os.environ:
+    # Colab sessions can drop: keep outputs and progress on Google Drive so a rerun resumes.
+    try:
+        from google.colab import drive
+
+        drive.mount("/content/drive")
+        OUT = Path("/content/drive/MyDrive/diabstep_v4")
+    except Exception as e:  # noqa: BLE001
+        print(f"Google Drive not mounted, outputs stay in {OUT}: {e}")
 for d in (DATA, OUT):
     d.mkdir(parents=True, exist_ok=True)
 
@@ -753,6 +764,24 @@ def group_split(idx, n_splits, seed):
 
 
 results = {"mode": MODE, "smoke": SMOKE, "counts": {s: int((SRC == s).sum()) for s in sorted(set(SRC))}}
+# Progress files are only reused when the data is the same as in the earlier run.
+FINGERPRINT = f"{zlib.crc32(json.dumps(results['counts'], sort_keys=True).encode())}-{len(CV)}-{len(HOLD)}-{int(SMOKE)}"
+print(f"data fingerprint: {FINGERPRINT} | outputs: {OUT}")
+
+
+def load_progress(name):
+    f = OUT / name
+    if f.exists():
+        data = json.loads(f.read_text(encoding="utf-8"))
+        if data.get("fingerprint") == FINGERPRINT:
+            return data
+        print(f"ignoring {name}: it is from a run with different data")
+    return {"fingerprint": FINGERPRINT}
+
+
+def save_progress(name, data):
+    (OUT / name).write_text(json.dumps(data, ensure_ascii=False, indent=2, default=float), encoding="utf-8")
+
 
 if MODE == "compare":
     a, b = group_split(CV, 7 if not SMOKE else 2, SEED)[0]  # ~1/7 test
@@ -760,8 +789,12 @@ if MODE == "compare":
     c, d = group_split(trval, 6 if not SMOKE else 2, SEED + 1)[0]
     tr, va = trval[c], trval[d]
     print(f"train={len(tr)} val={len(va)} test={len(test)}")
-    results["archs"] = {}
+    progress = load_progress("progress_compare.json")
+    results["archs"] = progress.setdefault("archs", {})
     for arch in (COMPARE_ARCHS[:1] if SMOKE else COMPARE_ARCHS):
+        if arch in results["archs"]:
+            print(f"\n##### {arch}: already done in an earlier run, skipping #####")
+            continue
         t_arch = time.time()
         print(f"\n##### {arch} #####")
         model, size = train(arch, tr, va)
@@ -770,7 +803,8 @@ if MODE == "compare":
         rep = report(Y[test], Pte, SRC[test], th, f"{arch} on test (thresholds from validation)")
         hold = report(Y[HOLD], predict(model, HOLD, size), SRC[HOLD], th, f"{arch} on held-out sources")
         results["archs"][arch] = {"thresholds": th, "test": rep, "holdout": hold, "minutes": (time.time() - t_arch) / 60}
-        print(f"{arch}: {(time.time() - t_arch) / 60:.0f} min")
+        save_progress("progress_compare.json", progress)
+        print(f"{arch}: {(time.time() - t_arch) / 60:.0f} min (saved)")
 
     def key(r):  # lower is better: missed ulcers first, then false alarms, then inconclusive healthy
         s = r["test"]["summary"]
@@ -788,10 +822,18 @@ if MODE == "final":
     n_folds = 2 if SMOKE else FOLDS
     for k, (a, b) in enumerate(group_split(CV, n_folds, SEED)):
         tr_all, te = CV[a], CV[b]
+        fold_file = OUT / f"fold_{ARCH}_{k}_of_{n_folds}_{FINGERPRINT}.npz"
+        if fold_file.exists():
+            saved_fold = np.load(fold_file)
+            if np.array_equal(saved_fold["idx"], te):
+                oof[te] = saved_fold["P"]
+                print(f"\n===== fold {k + 1}/{n_folds}: already done in an earlier run, loaded =====")
+                continue
         c, d = group_split(tr_all, 8 if not SMOKE else 2, SEED + k)[0]
         print(f"\n===== fold {k + 1}/{n_folds} | train={len(c)} val={len(d)} test={len(te)} =====")
         model, _ = train(ARCH, tr_all[c], tr_all[d])
         oof[te] = predict(model, te, size)
+        np.savez_compressed(fold_file, idx=te, P=oof[te])
     th = pick_thresholds(Y[CV], oof[CV])
     print("\nthresholds:", th)
     results["thresholds"] = th
