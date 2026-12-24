@@ -36,3 +36,7 @@ web-build/
 Thumbs.db
 .vscode/
 .idea/
+
+# Nix / direnv
+.direnv/
+result
