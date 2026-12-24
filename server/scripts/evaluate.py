@@ -10,6 +10,10 @@ Images use the same preprocessing as the API (center square crop, 224x224).
 --stability N re-scores every image under N small phone-like changes
 (crop/zoom, rotation, brightness, JPEG quality) and reports how often the
 result zone differs from the unchanged image.
+
+--tta scores every image (and every variation) as the mean of 8 views
+(flips, rotation, 90% crop) instead of a single center square.
+--limit K scores a fixed random sample of K images per folder.
 """
 
 import argparse
@@ -24,7 +28,7 @@ from PIL import Image, ImageEnhance
 
 from app.config import RESULT_KEYS, Thresholds, load_thresholds
 from app.model import Classifier
-from app.preprocess import InvalidImage, center_square, load_image
+from app.preprocess import InvalidImage, center_square, load_image, tta_views
 
 EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 BATCH = 32
@@ -74,10 +78,23 @@ def predict_all(clf: Classifier, arrays: list[np.ndarray]) -> np.ndarray:
     return np.concatenate(out) if out else np.zeros(0, dtype=np.float32)
 
 
-def evaluate_folder(folder: Path, clf: Classifier, t: Thresholds, stability: int, seed: int) -> Report:
+def score(clf: Classifier, images: list[Image.Image], size: int, tta: bool) -> np.ndarray:
+    """One probability per image; with tta, the mean over its 8 views."""
+    if not tta:
+        return predict_all(clf, [to_input(im, size) for im in images])
+    views = [v for im in images for v in tta_views(im, size)]
+    return predict_all(clf, views).reshape(len(images), -1).mean(axis=1)
+
+
+def evaluate_folder(
+    folder: Path, clf: Classifier, t: Thresholds, stability: int, seed: int, tta: bool = False, limit: int = 0
+) -> Report:
     report = Report(folder.name)
     rng = np.random.default_rng(seed)
     paths = list_images(folder)
+    if limit and len(paths) > limit:
+        pick = np.random.default_rng(seed).choice(len(paths), size=limit, replace=False)
+        paths = [paths[i] for i in sorted(pick)]
     for i, path in enumerate(paths, 1):
         if i % 100 == 0 or i == len(paths):
             print(f"  {folder.name}: {i}/{len(paths)}", file=sys.stderr, flush=True)
@@ -86,8 +103,7 @@ def evaluate_folder(folder: Path, clf: Classifier, t: Thresholds, stability: int
         except InvalidImage:
             report.skipped += 1
             continue
-        arrays = [to_input(img, t.img_size)] + [to_input(perturb(img, rng), t.img_size) for _ in range(stability)]
-        ps = predict_all(clf, arrays)
+        ps = score(clf, [img] + [perturb(img, rng) for _ in range(stability)], t.img_size, tta)
         p0, zone = float(ps[0]), t.classify(float(ps[0]))
         row = Row(path, p0, zone)
         if stability:
@@ -137,6 +153,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--csv", type=Path, help="write one row per image")
     ap.add_argument("--stability", type=int, default=0, metavar="N", help="re-score each image under N variations")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tta", action="store_true", help="average 8 views per image")
+    ap.add_argument("--limit", type=int, default=0, metavar="K", help="random sample of K images per folder")
     args = ap.parse_args(argv)
 
     t = load_thresholds(args.model_dir / "thresholds.json")
@@ -145,8 +163,8 @@ def main(argv: list[str] | None = None) -> int:
         if not folder.is_dir():
             ap.error(f"not a folder: {folder}")
 
-    reports = [evaluate_folder(f, clf, t, args.stability, args.seed) for f in args.folders]
-    print(f"thresholds: t_low={t.t_low} t_high={t.t_high}\n")
+    reports = [evaluate_folder(f, clf, t, args.stability, args.seed, args.tta, args.limit) for f in args.folders]
+    print(f"thresholds: t_low={t.t_low} t_high={t.t_high} | tta={'on' if args.tta else 'off'}\n")
     print(format_table(reports, args.stability))
     if args.csv:
         write_csv(args.csv, reports)

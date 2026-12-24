@@ -43,3 +43,13 @@ def test_stability_flags_borderline_images(model_dir, tmp_path, capsys):
     lines = {line.split(" | ")[0]: line.split(" | ") for line in table.splitlines() if " | " in line}
     assert float(lines["edge"][-2].rstrip("%")) > 0
     assert lines["solid"][-2] == "0.0%"
+
+
+def test_tta_and_limit(model_dir, tmp_path, capsys):
+    many = tmp_path / "many"
+    for i in range(5):
+        save(many, f"{i}.jpg", (255, 255, 255))
+    main([str(many), "--model-dir", str(model_dir), "--tta", "--limit", "3"])
+    out = capsys.readouterr().out
+    assert "tta=on" in out
+    assert "many | 3 | 0 (0%) | 0 (0%) | 3 (100%)" in out
