@@ -22,8 +22,8 @@
 # %%
 import os
 
-# "compare": train each architecture on one fixed split and report which is best (~2-3 h on T4).
-# "final":   5-fold CV for ARCH, thresholds, final model on all data, ONNX export (~3-6 h).
+# "compare": train each architecture on one fixed split and report which is best (~3-6 h on T4).
+# "final":   5-fold CV for ARCH, thresholds, final model on all data, ONNX export (~3-8 h).
 MODE = os.environ.get("DIABSTEP_MODE", "compare")
 ARCH = os.environ.get("DIABSTEP_ARCH", "v2b2")  # used in "final": "b0" | "v2b0" | "v2b2" | "v2s"
 COMPARE_ARCHS = ["b0", "v2b0", "v2b2", "v2s"]

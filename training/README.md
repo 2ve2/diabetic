@@ -11,9 +11,9 @@
 
 1. kaggle.com → Create → New Notebook → File → Import Notebook → upload `DiabStep_Training_v4.ipynb`.
 2. Settings: **Accelerator: GPU T4 x2** (or P100), **Internet: On** (needs a phone-verified account).
-3. First run, compare model sizes: keep `MODE = "compare"` in the second cell. **Save Version → Save & Run All (Commit)**. It runs in the background, about 3–6 h.
+3. First run, compare model sizes: keep `MODE = "compare"` in the second cell. **Save Version → Save & Run All (Commit)**. It runs in the background, about 3–6 h (the largest model takes most of it).
 4. In the finished version, open **Output → report_compare.json**, or read the log. The last line says `BEST: <arch>`.
-5. Second run: set `MODE = "final"` and `ARCH = "<best>"`, then Save & Run All again. Outputs: `diabstep_model.onnx`, `thresholds.json`, `report_final.json`, `oof.npz`.
+5. Second run: set `MODE = "final"` and `ARCH = "<best>"`, then Save & Run All again (about 3–8 h). Outputs: `diabstep_model.onnx`, `thresholds.json`, `report_final.json`, `oof.npz`.
 6. Copy `diabstep_model.onnx` and `thresholds.json` into `server/models/`.
 
 On Colab: upload the notebook, Runtime → Change runtime type → T4 GPU → Run all, and keep the tab open. Free Colab sessions can stop after a few hours, so prefer Kaggle for `final`.
