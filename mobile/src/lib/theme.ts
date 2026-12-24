@@ -1,0 +1,19 @@
+// Calm medical palette from the project file.
+export const colors = {
+  primary: '#00897B',
+  primaryDark: '#00695C',
+  ink: '#14304A',
+  muted: '#5B6B7A',
+  surface: '#FFFFFF',
+  background: '#F3F8F7',
+  border: '#D5E3E1',
+  danger: '#B3261E',
+} as const;
+
+export const resultColors = {
+  no_signs: { bg: '#E3F4EE', fg: '#1B6B4F' },
+  inconclusive: { bg: '#FFF4DC', fg: '#8A5A00' },
+  attention: { bg: '#FDE7E5', fg: '#9A1C14' },
+} as const;
+
+export const radius = 14;
