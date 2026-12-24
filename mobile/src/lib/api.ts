@@ -1,7 +1,8 @@
 import { fetch } from 'expo/fetch';
 import { File } from 'expo-file-system';
 
-export type ResultKey = 'no_signs' | 'inconclusive' | 'attention';
+/** 'unsupported' comes from the three-class model: the photo is not foot skin, ask for a retake. */
+export type ResultKey = 'no_signs' | 'inconclusive' | 'attention' | 'unsupported';
 
 export type Analysis = {
   result: ResultKey;
@@ -45,7 +46,7 @@ export async function analyzeImage(uri: string): Promise<Analysis> {
     if (code === 'image_too_large') throw new AnalysisError('image_too_large');
     throw new AnalysisError('unknown');
   }
-  if (!body || !['no_signs', 'inconclusive', 'attention'].includes(body.result)) {
+  if (!body || !['no_signs', 'inconclusive', 'attention', 'unsupported'].includes(body.result)) {
     throw new AnalysisError('unknown');
   }
   return body as Analysis;

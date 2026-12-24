@@ -14,6 +14,7 @@ export const resultColors = {
   no_signs: { bg: '#E3F4EE', fg: '#1B6B4F' },
   inconclusive: { bg: '#FFF4DC', fg: '#8A5A00' },
   attention: { bg: '#FDE7E5', fg: '#9A1C14' },
+  unsupported: { bg: '#E8EEF3', fg: '#33475B' },
 } as const;
 
 export const radius = 14;
