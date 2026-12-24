@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageEnhance
 
-from app.config import RESULT_KEYS, Thresholds, load_thresholds
+from app.config import Thresholds, load_thresholds
 from app.model import Classifier
 from app.preprocess import InvalidImage, center_square, load_image, tta_views
 
@@ -75,15 +75,16 @@ def perturb(img: Image.Image, rng: np.random.Generator) -> Image.Image:
 
 def predict_all(clf: Classifier, arrays: list[np.ndarray]) -> np.ndarray:
     out = [clf.predict(np.stack(arrays[i : i + BATCH])) for i in range(0, len(arrays), BATCH)]
-    return np.concatenate(out) if out else np.zeros(0, dtype=np.float32)
+    return np.concatenate(out) if out else np.zeros((0, 1), dtype=np.float32)
 
 
 def score(clf: Classifier, images: list[Image.Image], size: int, tta: bool) -> np.ndarray:
-    """One probability per image; with tta, the mean over its 8 views."""
+    """Raw model output per image, [N, K]; with tta, the mean over its 8 views."""
     if not tta:
         return predict_all(clf, [to_input(im, size) for im in images])
     views = [v for im in images for v in tta_views(im, size)]
-    return predict_all(clf, views).reshape(len(images), -1).mean(axis=1)
+    out = predict_all(clf, views)
+    return out.reshape(len(images), -1, out.shape[-1]).mean(axis=1)
 
 
 def evaluate_folder(
@@ -104,18 +105,19 @@ def evaluate_folder(
             report.skipped += 1
             continue
         ps = score(clf, [img] + [perturb(img, rng) for _ in range(stability)], t.img_size, tta)
-        p0, zone = float(ps[0]), t.classify(float(ps[0]))
+        decided = [t.decide(o) for o in ps]  # (result, ulcer score) per variant
+        zone, p0 = decided[0]
         row = Row(path, p0, zone)
         if stability:
-            variants = ps[1:]
-            row.p_std = float(variants.std())
-            row.flips = float(np.mean([t.classify(float(p)) != zone for p in variants]))
+            variants = decided[1:]
+            row.p_std = float(np.std([q for _, q in variants]))
+            row.flips = float(np.mean([z != zone for z, _ in variants]))
         report.rows.append(row)
     return report
 
 
-def format_table(reports: list[Report], stability: int) -> str:
-    head = ["folder", "n", *RESULT_KEYS, "median p"]
+def format_table(reports: list[Report], stability: int, keys: tuple[str, ...]) -> str:
+    head = ["folder", "n", *keys, "median p"]
     if stability:
         head += ["flip rate", "mean p std"]
     lines = [" | ".join(head), " | ".join("---" for _ in head)]
@@ -124,7 +126,7 @@ def format_table(reports: list[Report], stability: int) -> str:
         if n == 0:
             lines.append(" | ".join([r.name, "0", *["-"] * (len(head) - 2)]))
             continue
-        zones = [sum(row.zone == k for row in r.rows) for k in RESULT_KEYS]
+        zones = [sum(row.zone == k for row in r.rows) for k in keys]
         cells = [r.name, str(n), *[f"{z} ({z / n:.0%})" for z in zones], f"{np.median([x.p for x in r.rows]):.3f}"]
         if stability:
             cells += [f"{np.mean([x.flips for x in r.rows]):.1%}", f"{np.mean([x.p_std for x in r.rows]):.3f}"]
@@ -165,7 +167,7 @@ def main(argv: list[str] | None = None) -> int:
 
     reports = [evaluate_folder(f, clf, t, args.stability, args.seed, args.tta, args.limit) for f in args.folders]
     print(f"thresholds: t_low={t.t_low} t_high={t.t_high} | tta={'on' if args.tta else 'off'}\n")
-    print(format_table(reports, args.stability))
+    print(format_table(reports, args.stability, t.results))
     if args.csv:
         write_csv(args.csv, reports)
         print(f"\nper-image results: {args.csv}")

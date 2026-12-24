@@ -62,15 +62,15 @@ async def analyze(request: Request):
     t = request.app.state.thresholds
     clf = request.app.state.classifier
 
-    def run() -> float:
-        return float(clf.predict(to_tensor(bytes(body), t.img_size))[0])
+    def run():
+        return clf.predict(to_tensor(bytes(body), t.img_size))[0]
 
     try:
-        p = await run_in_threadpool(run)
+        out = await run_in_threadpool(run)
     except InvalidImage:
         return error(422, "invalid_image")
     finally:
         body.clear()
 
-    result = t.classify(p)
-    return {"result": result, "label": t.labels[result], "probability": round(p, 4)}
+    result, q = t.decide(out)
+    return {"result": result, "label": t.labels[result], "probability": round(q, 4)}

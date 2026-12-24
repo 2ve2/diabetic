@@ -49,6 +49,9 @@ export default function Result() {
       )}
 
       {state.kind === 'done' && <ResultBadge result={state.analysis.result} label={state.analysis.label} />}
+      {state.kind === 'done' && state.analysis.result === 'unsupported' && (
+        <Text style={styles.statusText}>{t.unsupportedHint}</Text>
+      )}
 
       {state.kind === 'error' && (
         <View style={styles.status}>
@@ -61,7 +64,9 @@ export default function Result() {
 
       <Text style={styles.disclaimer}>{t.disclaimer}</Text>
 
-      {state.kind === 'done' && <SaveCheck tempUri={uri} analysis={state.analysis} />}
+      {state.kind === 'done' && state.analysis.result !== 'unsupported' && (
+        <SaveCheck tempUri={uri} analysis={state.analysis} />
+      )}
 
       <Button title={t.retake} onPress={() => router.replace('/capture')} />
       <Button title={t.backHome} onPress={() => router.dismissTo('/')} variant="secondary" />
