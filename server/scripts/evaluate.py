@@ -77,7 +77,10 @@ def predict_all(clf: Classifier, arrays: list[np.ndarray]) -> np.ndarray:
 def evaluate_folder(folder: Path, clf: Classifier, t: Thresholds, stability: int, seed: int) -> Report:
     report = Report(folder.name)
     rng = np.random.default_rng(seed)
-    for path in list_images(folder):
+    paths = list_images(folder)
+    for i, path in enumerate(paths, 1):
+        if i % 100 == 0 or i == len(paths):
+            print(f"  {folder.name}: {i}/{len(paths)}", file=sys.stderr, flush=True)
         try:
             img = load_image(path.read_bytes())
         except InvalidImage:
