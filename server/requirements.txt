@@ -1,0 +1,6 @@
+# For running outside Nix (e.g. a container). The Nix dev shell provides these.
+fastapi>=0.115
+uvicorn>=0.30
+onnxruntime>=1.20
+pillow>=11
+numpy>=2
