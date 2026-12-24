@@ -13,6 +13,7 @@
 #
 # **التشغيل على Kaggle (الأفضل):**
 # 1. Settings ← Accelerator ← **GPU T4 x2** (أو P100)، و Settings ← **Internet: On**.
+#    ومن اللوحة اليمين: **Add Input ← Datasets** وابحث عن `laithjj/diabetic-foot-ulcer-dfu` واضغط **+**.
 # 2. اضبط `MODE` في الخلية التالية: أولاً `"compare"` لمقارنة الأحجام، ثم `"final"` مع `ARCH` الفائز.
 # 3. **Save Version ← Save & Run All (Commit)**. يشتغل في الخلفية ولا تحتاج تخلي الصفحة مفتوحة.
 # 4. بعد ما يخلص: افتح الـ Version ← **Output** ونزّل الملفات.
@@ -170,7 +171,22 @@ def get(name: str, fn, required: bool = True):
 print("Downloading…")
 import kagglehub
 
-kaggle_dir = get("kaggle_dfu", lambda: Path(kagglehub.dataset_download("laithjj/diabetic-foot-ulcer-dfu")) / "DFU")
+
+def get_kaggle_dfu() -> Path:
+    # On Kaggle, background runs ("Save & Run All") cannot attach datasets through kagglehub.
+    # Attach it in the editor instead: Add Input → Datasets → "laithjj/diabetic-foot-ulcer-dfu".
+    if ON_KAGGLE:
+        found = sorted(Path("/kaggle/input").rglob("Abnormal(Ulcer)"))
+        found = [p.parent.parent for p in found if p.parent.name == "Patches"]
+        if found:
+            return found[0]
+        raise RuntimeError(
+            "Kaggle DFU dataset is not attached. In the notebook editor: Add Input → Datasets → search "
+            "'laithjj/diabetic-foot-ulcer-dfu' → Add, then Save Version again.")
+    return Path(kagglehub.dataset_download("laithjj/diabetic-foot-ulcer-dfu")) / "DFU"
+
+
+kaggle_dir = get("kaggle_dfu", get_kaggle_dfu)
 fuseg_dir = get("fuseg", lambda: sparse_clone(
     "uwm-bigdata/wound-segmentation", DATA / "fuseg",
     ["data/Foot Ulcer Segmentation Challenge/train", "data/Foot Ulcer Segmentation Challenge/validation",
