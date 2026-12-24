@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { ResultBadge } from '@/components/ResultBadge';
+import { SaveCheck } from '@/components/SaveCheck';
 import { Analysis, AnalysisError, AnalysisErrorCode, analyzeImage } from '@/lib/api';
 import { deleteQuietly } from '@/lib/image';
 import { t } from '@/lib/strings';
-import { colors, radius, resultColors } from '@/lib/theme';
+import { colors, radius } from '@/lib/theme';
 
 type State = { kind: 'loading' } | { kind: 'done'; analysis: Analysis } | { kind: 'error'; code: AnalysisErrorCode };
 
@@ -32,7 +34,7 @@ export default function Result() {
     setAttempt((n) => n + 1);
   }
 
-  // The photo stays only while this screen is open, until on-device history exists (#2).
+  // The temporary photo is removed when leaving; a saved check keeps its own copy.
   useEffect(() => () => deleteQuietly(uri), [uri]);
 
   return (
@@ -46,15 +48,7 @@ export default function Result() {
         </View>
       )}
 
-      {state.kind === 'done' && (
-        <View
-          accessibilityRole="summary"
-          style={[styles.result, { backgroundColor: resultColors[state.analysis.result].bg }]}>
-          <Text style={[styles.resultText, { color: resultColors[state.analysis.result].fg }]}>
-            {state.analysis.label}
-          </Text>
-        </View>
-      )}
+      {state.kind === 'done' && <ResultBadge result={state.analysis.result} label={state.analysis.label} />}
 
       {state.kind === 'error' && (
         <View style={styles.status}>
@@ -67,6 +61,8 @@ export default function Result() {
 
       <Text style={styles.disclaimer}>{t.disclaimer}</Text>
 
+      {state.kind === 'done' && <SaveCheck tempUri={uri} analysis={state.analysis} />}
+
       <Button title={t.retake} onPress={() => router.replace('/capture')} />
       <Button title={t.backHome} onPress={() => router.dismissTo('/')} variant="secondary" />
     </ScrollView>
@@ -78,8 +74,6 @@ const styles = StyleSheet.create({
   photo: { width: '100%', aspectRatio: 1, borderRadius: radius, backgroundColor: colors.border },
   status: { alignItems: 'center', gap: 12, paddingVertical: 8 },
   statusText: { fontSize: 16, color: colors.ink, textAlign: 'center' },
-  result: { borderRadius: radius, padding: 20 },
-  resultText: { fontSize: 20, fontWeight: '700', textAlign: 'center', lineHeight: 32 },
   disclaimer: {
     fontSize: 14,
     lineHeight: 23,
