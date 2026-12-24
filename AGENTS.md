@@ -11,7 +11,10 @@ Mobile app that photographs a diabetic patient's foot and reports visual signs o
   - `app/config.py`: loads `t_low`, `t_high`, `labels` from `thresholds.json`.
   - `models/`: `diabstep_model.onnx` and `thresholds.json`. Git-ignored; get them from Releases.
   - `tests/`: pytest, using a generated fake ONNX model (output = mean pixel / 255). One smoke test uses the real model when it is present.
-- `app/`: Expo (React Native + TypeScript) client. Not started yet.
+- `mobile/`: Expo (SDK 58, React Native + TypeScript) app, Expo Router, Bun. Arabic only, RTL forced.
+  - `src/app/`: screens (`index` home, `capture`, `result`). Non-route code lives outside `src/app/`.
+  - `src/lib/api.ts`: calls `/v1/analyze`; `src/lib/image.ts`: center square crop; `src/lib/strings.ts`: all Arabic UI text.
+  - `mobile/AGENTS.md`: Expo's own rules (install packages with `bunx @expo/agent-cli install`, check docs before using Expo APIs).
 
 ## Commands
 
@@ -20,7 +23,15 @@ Run everything inside the Nix dev shell (`direnv allow` or `nix develop`).
 ```sh
 cd server
 pytest                                  # tests
-uvicorn app.main:app --reload           # dev server on :8000
+uvicorn app.main:app --reload --host 0.0.0.0   # dev server on :8000, reachable from the phone
+```
+
+```sh
+cd mobile
+cp .env.example .env                    # set EXPO_PUBLIC_API_URL to this computer's LAN IP
+bun install
+bunx expo start                         # open in Expo Go (SDK 58)
+bunx @expo/agent-cli typecheck && bunx @expo/agent-cli lint
 ```
 
 Model files can live elsewhere: set `DIABSTEP_MODEL_DIR`. Upload limit: `DIABSTEP_MAX_UPLOAD_BYTES` (default 10 MB).
@@ -38,4 +49,7 @@ Model files can live elsewhere: set `DIABSTEP_MODEL_DIR`. Upload limit: `DIABSTE
 - Thresholds and result labels come only from `thresholds.json`; never hard-code them.
 - Training inputs were square close-up patches (crop around the wound), so the client should frame a square close-up of the area to check.
 - Follow-up history lives on the user's phone only.
+- Every result screen shows the medical disclaimer (`t.disclaimer`).
+- Temporary photos are deleted from the app cache after use until on-device history (#2) exists.
 - Code, commits, and docs in English; user-facing app text in Arabic.
+- Conventional commit messages (`feat:`, `fix:`, `docs:` …); a hook enforces them.
