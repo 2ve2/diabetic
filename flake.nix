@@ -22,9 +22,27 @@
             httpx
             onnx
           ]);
+          # CPU-only TensorFlow for smoke-testing the training notebook locally.
+          # Real training runs on Kaggle or Colab GPUs.
+          trainingPython = pkgs.python3.withPackages (ps: with ps; [
+            tensorflow
+            keras
+            tf2onnx
+            onnxruntime
+            scikit-learn
+            scipy
+            pillow
+            numpy
+            kagglehub
+            gdown
+            nbformat
+          ]);
         in {
           default = pkgs.mkShell {
             packages = [ python pkgs.bun pkgs.nodejs-slim ];
+          };
+          training = pkgs.mkShell {
+            packages = [ trainingPython pkgs.git pkgs.unzip ];
           };
         });
     };
