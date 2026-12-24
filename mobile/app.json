@@ -26,14 +26,20 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-localization", { "forcesRTL": true }],
+      [
+        "expo-localization",
+        {
+          "forcesRTL": true
+        }
+      ],
       [
         "expo-camera",
         {
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true
