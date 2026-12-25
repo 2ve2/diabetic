@@ -2,114 +2,131 @@
 
 An open-source mobile app that photographs a diabetic patient's foot and reports whether the photo shows visual signs of a foot ulcer.
 
+> [!IMPORTANT]
 > **Not a medical device.** DiabStep reports visual signs for awareness only. It has not been clinically validated, does not diagnose anything and does not replace a doctor. Every result in the app says so.
 
 The app is in Arabic (right-to-left). The code and documentation are in English.
 
 ## What it does
 
-- **Check:** frame a close-up of the skin you want to check, inside a square guide. The app rejects photos that are too dark, too bright or blurry before upload. You can also pick a photo from your library.
-- **Result:** one of four results: *no visible signs*, *inconclusive*, *needs attention, see a specialist*, or *unsupported photo, please retake*.
-- **Follow-up:** save checks on the phone, add which foot and a note, and compare a check with an earlier one side by side.
-- **Privacy:**
-  - The analysis server never stores photos or logs them.
-  - The check history stays on the phone (SQLite). It is never uploaded.
-  - There are no accounts.
+- **Check:** frame a close-up of the skin inside a square guide, or pick a photo from the library. Photos that are too dark, too bright or blurry are rejected before upload.
+- **Result:** no visible signs, inconclusive, needs attention, or unsupported photo (retake).
+- **Follow-up:** save checks with the foot side and a note, and compare a check with an earlier one.
+- **Privacy:** the server never stores photos, the history stays on the phone, and there are no accounts.
 
 ## How it works
 
-```
- Phone (Expo app)                               Analysis server (FastAPI)
- ───────────────                                ─────────────────────────
- camera / library
-   → square crop (768 px)
-   → quality check on device ──── JPEG ────→   POST /v1/analyze
-                                                 → 224×224 tensor
-                                                 → ONNX model (EfficientNet-B0)
-   result + Arabic label   ←──── JSON ─────     → thresholds.json decides the result
-   → saved on the phone (optional)
+```mermaid
+flowchart LR
+    subgraph phone["Phone (Expo app)"]
+        A["Camera or<br/>photo library"] --> B["Square crop<br/>768 px"] --> C["Quality check<br/>on the phone"]
+        H["Result screen"] --> I[("History<br/>on the phone")]
+    end
+    subgraph server["Analysis server (FastAPI)"]
+        D["ONNX model<br/>EfficientNet-B0"] --> E["thresholds.json<br/>picks the result"]
+    end
+    C -- "JPEG" --> D
+    E -- "JSON" --> H
 ```
 
-- **Model v4:** EfficientNet-B0 with three classes: `ulcer`, `healthy` and `unsupported` (not foot skin).
-- **Decision rule:** a photo is `unsupported` when p(unsupported) ≥ `t_unsupported`. Otherwise q = p(ulcer) / (p(ulcer) + p(healthy)), and:
-  - *no signs* when q < `t_low`
-  - *needs attention* when q ≥ `t_high`
-  - *inconclusive* in between
-- **Thresholds and labels** live only in `thresholds.json`, shipped with the model. v4 uses `t_unsupported` = 0.5, `t_low` = 0.25 and `t_high` = 0.75.
+Model v4 has three classes: ulcer, healthy and unsupported (not foot skin). With q = p(ulcer) / (p(ulcer) + p(healthy)), the result is:
+
+| Result | When (v4 thresholds) |
+|---|---|
+| Unsupported, retake | p(unsupported) ≥ 0.50 |
+| Needs attention | q ≥ 0.75 |
+| Inconclusive | 0.25 ≤ q < 0.75 |
+| No visible signs | q < 0.25 |
+
+The thresholds and the Arabic labels live only in `thresholds.json`, which ships with the model.
 
 ### Results (model v4)
 
-These results are on research datasets and photos held out from training. They are not clinical results.
+Photos held out from training. These are research datasets, not clinical results.
 
-| Held-out set | Photos | Result |
-|---|---|---|
-| Medetec foot ulcers | 40 | 100% *needs attention* |
-| Phone photos of healthy feet (Mendeley) | 801 | 99.6% *no signs*, 0% *needs attention* |
-| Home phone photos of foot skin conditions (SCIN) | 88 | 35% *no signs*, 16% *inconclusive*, 9% *needs attention*, 40% *unsupported* |
-| Home phone photos of hands (SCIN) | 125 | 76% *unsupported* |
+| Held-out set | Photos | No signs | Inconclusive | Needs attention | Unsupported |
+|---|--:|--:|--:|--:|--:|
+| Foot ulcers (Medetec) | 40 | 0% | 0% | 100% | 0% |
+| Healthy feet, phone photos (Mendeley) | 801 | 99.6% | 0.2% | 0% | 0.1% |
+| Foot skin conditions, home photos (SCIN) | 88 | 35.2% | 15.9% | 9.1% | 39.8% |
+| Hands, home photos (SCIN) | 125 | 12.0% | 6.4% | 5.6% | 76.0% |
 
-- **Across all held-out ulcers:** none classed as *no signs*.
-- **Non-ulcer foot photos (Mendeley and SCIN together):** 0.9% classed as *needs attention*. All of these were SCIN home photos of other skin conditions; the Mendeley healthy feet had none.
-- **AUC (ulcer vs healthy):** 0.998.
-- **Weak spot:** consumer home photos of other skin conditions, the SCIN row above. Tracked in [#16](https://github.com/2ve2/diabetic/issues/16).
+- No held-out ulcer was classed as *no signs*. AUC (ulcer vs healthy) is 0.998.
+- The weak spot is home photos of other skin conditions (the SCIN rows), tracked in [#16](https://github.com/2ve2/diabetic/issues/16).
 
 ## Getting started
 
-You need the model files: `diabstep_model.onnx` and `thresholds.json`. Git does not hold them. Download them from [Releases](https://github.com/2ve2/diabetic/releases) into `server/models/`, or point `DIABSTEP_MODEL_DIR` at their folder.
+Download `diabstep_model.onnx` and `thresholds.json` from the [model-v4 release](https://github.com/2ve2/diabetic/releases/tag/model-v4) into `server/models/`. Git does not hold the model.
 
-### With Nix (recommended)
+### Server, with Nix
 
 ```sh
-direnv allow                    # or: nix develop
-cd server && pytest             # tests
-uvicorn app.main:app --reload --host 0.0.0.0    # analysis server on :8000
+# enter the dev shell (or: nix develop)
+direnv allow
+
+cd server
+pytest
+
+# start the analysis server on port 8000
+uvicorn app.main:app --reload --host 0.0.0.0
 ```
 
-### Without Nix
+### Server, without Nix
 
-You need Python 3.12 and [Bun](https://bun.sh).
+You need Python 3.12.
 
 ```sh
 cd server
-python -m venv .venv && . .venv/bin/activate
+python -m venv .venv
+. .venv/bin/activate
 pip install -r requirements.txt -r requirements-dev.txt
 pytest
 uvicorn app.main:app --reload --host 0.0.0.0
 ```
 
-### The app
+### App
+
+You need [Bun](https://bun.sh) and the Expo Go app (SDK 58) on your phone.
 
 ```sh
 cd mobile
-cp .env.example .env            # set EXPO_PUBLIC_API_URL to this computer's LAN IP
+
+# then set EXPO_PUBLIC_API_URL in .env to this computer's LAN IP
+cp .env.example .env
+
 bun install
-bunx expo start                 # open it in Expo Go (SDK 58) on your phone
+bunx expo start
 ```
 
-The phone and the computer must be on the same network, or connected through a VPN such as Tailscale.
+Scan the QR code with Expo Go. The phone and the computer must be on the same network, or on a VPN such as Tailscale.
 
 ## Repository layout
 
 | Path | What |
 |---|---|
-| `mobile/` | Expo (SDK 58) app: React Native, TypeScript, Expo Router, Bun |
-| `server/` | FastAPI + ONNX Runtime analysis API, tests, evaluation script |
-| `training/` | Training notebook (run it on Kaggle or Colab) and its source script |
+| `mobile/` | Expo app: React Native, TypeScript, Expo Router, Bun |
+| `server/` | FastAPI and ONNX Runtime analysis API, tests, evaluation script |
+| `training/` | Training notebook for Kaggle or Colab, and its source script |
 | `docs/research/` | Dataset research: sources, licences, overlap with training |
 
-[`AGENTS.md`](AGENTS.md) has the detailed layout, commands, API and project rules.
+[AGENTS.md](AGENTS.md) has the detailed layout, commands, API and project rules.
 
 ## Contributing
 
-Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. In short:
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. In short:
 
-- Take an issue labelled [`help wanted`](https://github.com/2ve2/diabetic/labels/help%20wanted) or [`good first issue`](https://github.com/2ve2/diabetic/labels/good%20first%20issue).
-- For a new idea, open a **Proposal** and wait until it is `approved`.
-- Every pull request links an approved issue, passes CI and is reviewed by the maintainer.
+1. Pick an issue labelled [help wanted](https://github.com/2ve2/diabetic/labels/help%20wanted) or [good first issue](https://github.com/2ve2/diabetic/labels/good%20first%20issue).
+2. For a new idea, open a Proposal issue and wait until it is approved.
+3. Every pull request links an approved issue, passes CI and is reviewed by the maintainer.
 
 ## License
 
-- **Code:** [Apache License 2.0](LICENSE), © 2026 Abdulrahman Matouk. Besides the usual permissions, each contributor grants users a licence to their patents that the contribution needs. Anyone who sues claiming the project infringes a patent loses the patent licences it gave them. See also [`NOTICE`](NOTICE).
-- **Name:** "DiabStep AI" is not licensed. Forks and derived apps must use a different name and must not suggest they are endorsed by this project.
-- **Trained model files:** [CC BY-NC 4.0](MODEL_LICENSE.md), non-commercial use only, because some of the training data is non-commercial.
-- **Training data:** each dataset keeps its own terms. [`MODEL_LICENSE.md`](MODEL_LICENSE.md) lists the sources and their terms.
+| What | License |
+|---|---|
+| Code | [Apache License 2.0](LICENSE), © 2026 Abdulrahman Matouk |
+| Trained model files | [CC BY-NC 4.0](MODEL_LICENSE.md), non-commercial use only |
+| Training data | Each dataset keeps its own terms, listed in [MODEL_LICENSE.md](MODEL_LICENSE.md) |
+
+The Apache License also grants you the contributors' patent rights that their contributions need. Anyone who sues claiming the project infringes a patent loses those rights.
+
+The name "DiabStep AI" is not licensed. Forks and derived apps must use a different name, as stated in [NOTICE](NOTICE).
