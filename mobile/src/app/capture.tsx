@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
-import { router, Stack, useIsFocused } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useRef, useState } from 'react';
 import {
@@ -105,38 +105,44 @@ export default function Capture() {
 
   if (!permission) return <View style={styles.screen} />;
 
+  const topBar = (
+    <View style={[styles.topBar, { paddingTop: insets.top, height: insets.top + TOP_BAR }]}>
+      <RoundButton label={t.close} onPress={() => router.back()}>
+        <Icon name="close" color="#fff" size={18} />
+      </RoundButton>
+      <Text style={styles.topTitle} accessibilityRole="header">
+        {t.captureTitle}
+      </Text>
+      <RoundButton label={t.tipsTitle} onPress={() => router.push('/tips')}>
+        <Icon name="tips" color="#fff" size={20} />
+      </RoundButton>
+    </View>
+  );
+
   if (!permission.granted) {
     return (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.permission}>
-        <Text style={styles.title}>{t.cameraPermissionTitle}</Text>
-        <Text style={styles.body}>{t.cameraPermissionBody}</Text>
-        {permission.canAskAgain ? (
-          <Button title={t.grantPermission} icon="camera" onPress={requestPermission} />
-        ) : (
-          <Button title={t.openSettings} onPress={() => Linking.openSettings()} />
-        )}
-        <Button title={t.pickFromLibrary} icon="photo" onPress={pickPhoto} loading={busy} variant="secondary" />
-        {problem && <ProblemText problem={problem} />}
-      </ScrollView>
+      <View style={styles.screen}>
+        {focused && <StatusBar style="light" />}
+        {topBar}
+        <ScrollView contentContainerStyle={[styles.permission, { paddingBottom: insets.bottom + 20 }]}>
+          <Text style={styles.title}>{t.cameraPermissionTitle}</Text>
+          <Text style={styles.body}>{t.cameraPermissionBody}</Text>
+          {permission.canAskAgain ? (
+            <Button title={t.grantPermission} icon="camera" onPress={requestPermission} />
+          ) : (
+            <Button title={t.openSettings} onPress={() => Linking.openSettings()} />
+          )}
+          <Button title={t.pickFromLibrary} icon="photo" onPress={pickPhoto} loading={busy} variant="secondary" />
+          {problem && <ProblemText problem={problem} />}
+        </ScrollView>
+      </View>
     );
   }
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ headerShown: false }} />
       {focused && <StatusBar style="light" />}
-
-      <View style={[styles.topBar, { paddingTop: insets.top }]}>
-        <RoundButton label={t.close} onPress={() => router.back()}>
-          <Icon name="close" color="#fff" size={18} />
-        </RoundButton>
-        <Text style={styles.topTitle} accessibilityRole="header">
-          {t.captureTitle}
-        </Text>
-        <RoundButton label={t.tipsTitle} onPress={() => router.push('/tips')}>
-          <Icon name="tips" color="#fff" size={20} />
-        </RoundButton>
-      </View>
+      {topBar}
 
       <View style={[styles.preview, { width: previewW, height: previewH }]}>
         {focused && (
@@ -238,11 +244,10 @@ function ProblemText({ problem }: { problem: Problem }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
   permission: { flexGrow: 1, padding: 20, gap: 16, justifyContent: 'center' },
-  title: { fontSize: 20, fontWeight: '700', color: colors.ink, textAlign: 'center' },
-  body: { fontSize: 16, lineHeight: 26, color: colors.ink, textAlign: 'center' },
+  title: { fontSize: 20, fontWeight: '700', color: '#fff', textAlign: 'center' },
+  body: { fontSize: 16, lineHeight: 26, color: '#fff', textAlign: 'center' },
 
   topBar: {
-    minHeight: TOP_BAR,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
