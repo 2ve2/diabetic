@@ -112,6 +112,6 @@ Contributions are welcome. Look for issues labelled [`good first issue`](https:/
 
 ## License
 
-- **Code:** [MIT](LICENSE).
+- **Code:** [Apache License 2.0](LICENSE), © 2026 Abdulrahman Matouk. Besides the usual permissions, it grants every user a licence to any patents the contributors hold on their contributions. Anyone who sues over such a patent loses that licence. See also [`NOTICE`](NOTICE).
 - **Trained model files:** [CC BY-NC 4.0](MODEL_LICENSE.md), non-commercial use only, because some of the training data is non-commercial.
 - **Training data:** each dataset keeps its own terms. [`MODEL_LICENSE.md`](MODEL_LICENSE.md) lists the sources and their terms.

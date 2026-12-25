@@ -1,8 +1,8 @@
 # Model license
 
-The source code in this repository is under the [MIT License](LICENSE). The **trained model files are not**.
+The source code in this repository is under the [Apache License 2.0](LICENSE). The **trained model files are not**.
 
-The trained model files are `diabstep_model.onnx`, `diabstep_model.keras` and `thresholds.json`, published under [Releases](https://github.com/2ve2/diabetic/releases). They are licensed under **[Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/)**.
+The trained model files are `diabstep_model.onnx`, `diabstep_model.keras` and `thresholds.json`, published under [Releases](https://github.com/2ve2/diabetic/releases). © 2026 Abdulrahman Matouk. They are licensed under **[Creative Commons Attribution-NonCommercial 4.0 International (CC BY-NC 4.0)](https://creativecommons.org/licenses/by-nc/4.0/)**.
 
 - **Allowed:** research, education and personal use; sharing and adapting the model with attribution.
 - **Not allowed:** commercial use.

@@ -68,5 +68,5 @@ Model files can live elsewhere: set `DIABSTEP_MODEL_DIR`. Upload limit: `DIABSTE
 - Schema changes: bump `SCHEMA_VERSION` in `history.ts` and add a migration step in the same transaction; never drop the user's data.
 - Code, commits, and docs in English; user-facing app text in Arabic.
 - Conventional commit messages (`feat:`, `fix:`, `docs:` …); a local hook and CI enforce them.
-- Code is MIT (`LICENSE`); trained model files are CC BY-NC 4.0 (`MODEL_LICENSE.md`) because some training data is non-commercial. Keep `MODEL_LICENSE.md` in step with the training sources.
+- Code is Apache-2.0 (`LICENSE`, copyright in `NOTICE`); trained model files are CC BY-NC 4.0 (`MODEL_LICENSE.md`) because some training data is non-commercial. Keep `MODEL_LICENSE.md` in step with the training sources.
 - CI (`.github/workflows/ci.yml`) runs on every pull request: server pytest, app `tsc` (app and Bun configs), `expo lint`, `bun test`, notebook-in-sync, commit subjects. `main` only changes through reviewed pull requests.
