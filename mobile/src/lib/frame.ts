@@ -1,4 +1,5 @@
 export type Rect = { x: number; y: number; size: number };
+export type Size = { width: number; height: number };
 
 /**
  * The square of the photo that the on-screen guide frame covers.
@@ -6,11 +7,7 @@ export type Rect = { x: number; y: number; size: number };
  * and centered, so the view shows the photo's middle. `frame` is in view points, relative to the
  * preview view; the result is in photo pixels, clamped to the photo.
  */
-export function frameToPhoto(
-  photo: { width: number; height: number },
-  view: { width: number; height: number },
-  frame: Rect,
-): Rect {
+export function frameToPhoto(photo: Size, view: Size, frame: Rect): Rect {
   const scale = Math.max(view.width / photo.width, view.height / photo.height);
   const offsetX = (view.width - photo.width * scale) / 2;
   const offsetY = (view.height - photo.height * scale) / 2;

@@ -6,6 +6,7 @@ export const t = {
   homeBody: 'صوّر المنطقة التي تريد فحصها من القدم، وسيظهر لك إن كانت فيها مؤشرات بصرية تستدعي مراجعة مختص.',
   startCheck: 'ابدأ فحصاً جديداً',
   lastCheckTitle: 'آخر فحص',
+  lastCheckA11y: (date: string, label: string) => `آخر فحص: ${date}، ${label}`,
   tipsLink: 'نصائح لصورة واضحة',
 
   tipsTitle: 'نصائح للتصوير',
@@ -22,11 +23,10 @@ export const t = {
 
   captureTitle: 'تصوير القدم',
   capture: 'التقاط الصورة',
-  capturing: 'جارٍ التجهيز…',
   captureShort: 'التقاط',
   captureTip: 'قرّب الكاميرا من المنطقة واجعلها داخل الإطار',
   close: 'إغلاق',
-  flashOnLabel: 'الفلاش يعمل',
+  flashOn: 'الفلاش يعمل',
   pickFromLibrary: 'اختيار صورة من الألبوم',
   library: 'الألبوم',
   flash: 'الفلاش',

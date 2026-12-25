@@ -16,7 +16,6 @@ const ICONS = {
   home: { ios: 'house.fill', android: 'home' },
   trash: { ios: 'trash', android: 'delete' },
   compare: { ios: 'rectangle.split.2x1', android: 'compare' },
-  lock: { ios: 'lock.fill', android: 'lock' },
   sun: { ios: 'sun.max.fill', android: 'light_mode' },
   steady: { ios: 'hand.raised.fill', android: 'back_hand' },
   frame: { ios: 'viewfinder', android: 'center_focus_strong' },

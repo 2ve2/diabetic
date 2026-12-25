@@ -1,13 +1,16 @@
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
-import { frameToPhoto, type Rect } from './frame';
+import { frameToPhoto, type Rect, type Size } from './frame';
 import { decodePng } from './png';
 import { judge, measure, type QualityIssue } from './quality';
 import { QUALITY } from './quality-config';
 
 // The server resizes to 224x224; a bit more keeps detail for the on-device history.
 const OUTPUT_SIZE = 768;
+
+/** The camera preview's size and the guide frame inside it, in points. */
+export type CropPreview = { view: Size; frame: Rect };
 
 /**
  * Crop a square from a photo and shrink it.
@@ -19,7 +22,7 @@ export async function cropToSquare(
   uri: string,
   width: number,
   height: number,
-  preview?: { view: { width: number; height: number }; frame: Rect },
+  preview?: CropPreview,
 ): Promise<string> {
   if (!width || !height) {
     // The image picker may not know the size; read it from the image.

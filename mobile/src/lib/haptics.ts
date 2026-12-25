@@ -8,7 +8,12 @@ export function tapFeedback() {
   if (enabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
 }
 
-/** A result or a retake message appeared. Neutral on purpose: no "success" buzz for a medical result. */
+/** A result appeared. A plain light tap on purpose: no "success" pattern for a medical result. */
 export function resultFeedback() {
-  if (enabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+  if (enabled) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+}
+
+/** The photo failed the quality check and must be retaken. */
+export function rejectFeedback() {
+  if (enabled) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
 }

@@ -22,6 +22,7 @@ const styles = StyleSheet.create({
   largeText: { fontSize: 20, fontWeight: '700', textAlign: 'center', lineHeight: 32 },
   small: {
     borderRadius: 8,
+    borderCurve: 'continuous',
     paddingHorizontal: 10,
     paddingVertical: 4,
     alignSelf: 'flex-start',

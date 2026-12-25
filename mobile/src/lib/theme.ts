@@ -2,6 +2,7 @@
 export const colors = {
   primary: '#00897B',
   primaryDark: '#00695C',
+  primaryOnDark: '#4DB6AC', // the primary teal, lightened for dark backgrounds (camera)
   ink: '#14304A',
   muted: '#5B6B7A',
   surface: '#FFFFFF',

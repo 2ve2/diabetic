@@ -18,7 +18,9 @@ export default function Home() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      latestCheck(db).then((c) => active && setLast(c));
+      latestCheck(db)
+        .then((c) => active && setLast(c))
+        .catch(() => {}); // the card is optional; the screen works without it
       return () => {
         active = false;
       };
@@ -38,7 +40,7 @@ export default function Home() {
       {last && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${t.lastCheckTitle}: ${formatDate(last.createdAt)}، ${last.label}`}
+          accessibilityLabel={t.lastCheckA11y(formatDate(last.createdAt), last.label)}
           onPress={() => router.push({ pathname: '/check/[id]', params: { id: String(last.id) } })}
           style={({ pressed }) => [styles.card, styles.lastRow, pressed && { opacity: 0.85 }]}>
           <Image source={{ uri: photoUri(last) }} style={styles.thumb} />
@@ -74,7 +76,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 20, fontWeight: '700', color: colors.ink, textAlign: 'left' },
   body: { fontSize: 16, lineHeight: 26, color: colors.ink, textAlign: 'left' },
   lastRow: { flexDirection: 'row', alignItems: 'center', padding: 12 },
-  thumb: { width: 64, height: 64, borderRadius: 10, backgroundColor: colors.border },
+  thumb: { width: 64, height: 64, borderRadius: 10, borderCurve: 'continuous', backgroundColor: colors.border },
   lastText: { flex: 1, gap: 4 },
   meta: { fontSize: 13, color: colors.muted, textAlign: 'left' },
   date: { fontSize: 15, fontWeight: '600', color: colors.ink, textAlign: 'left' },
