@@ -114,6 +114,11 @@ export async function listChecks(db: SQLiteDatabase): Promise<Check[]> {
   return rows.map(fromRow);
 }
 
+export async function latestCheck(db: SQLiteDatabase): Promise<Check | null> {
+  const row = await db.getFirstAsync<Row>('SELECT * FROM checks ORDER BY created_at DESC LIMIT 1');
+  return row ? fromRow(row) : null;
+}
+
 export async function getCheck(db: SQLiteDatabase, id: number): Promise<Check | null> {
   const row = await db.getFirstAsync<Row>('SELECT * FROM checks WHERE id = ?', id);
   return row ? fromRow(row) : null;

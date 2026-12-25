@@ -39,6 +39,13 @@
           "barcodeScannerEnabled": false
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "يحتاج التطبيق الوصول إلى الصور لتختار صورة القدم التي تريد فحصها.",
+          "microphonePermission": false
+        }
+      ],
       "expo-sqlite"
     ],
     "experiments": {

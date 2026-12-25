@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
+import { Icon, type IconName } from '@/components/Icon';
 import { colors, radius } from '@/lib/theme';
 
 type Props = {
@@ -8,10 +9,12 @@ type Props = {
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
   loading?: boolean;
+  icon?: IconName;
 };
 
-export function Button({ title, onPress, variant = 'primary', disabled, loading }: Props) {
+export function Button({ title, onPress, variant = 'primary', disabled, loading, icon }: Props) {
   const primary = variant === 'primary';
+  const fg = primary ? '#fff' : colors.primaryDark;
   return (
     <Pressable
       accessibilityRole="button"
@@ -27,7 +30,10 @@ export function Button({ title, onPress, variant = 'primary', disabled, loading 
       {loading ? (
         <ActivityIndicator color={primary ? '#fff' : colors.primary} />
       ) : (
-        <Text style={[styles.text, { color: primary ? '#fff' : colors.primaryDark }]}>{title}</Text>
+        <>
+          {icon && <Icon name={icon} color={fg} size={20} />}
+          <Text style={[styles.text, { color: fg }]}>{title}</Text>
+        </>
       )}
     </Pressable>
   );
@@ -37,6 +43,9 @@ const styles = StyleSheet.create({
   base: {
     minHeight: 54,
     borderRadius: radius,
+    borderCurve: 'continuous',
+    flexDirection: 'row',
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,

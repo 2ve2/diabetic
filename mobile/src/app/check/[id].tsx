@@ -40,7 +40,7 @@ export default function CheckDetail() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.container}>
       <Image source={{ uri: photoUri(check) }} style={styles.photo} />
       <Text style={styles.date}>{formatDate(check.createdAt)}</Text>
       {(check.side || check.note) && (
@@ -48,8 +48,8 @@ export default function CheckDetail() {
       )}
       <ResultBadge result={check.result} label={check.label} />
       <Text style={styles.disclaimer}>{t.disclaimer}</Text>
-      <Button title={t.compare} onPress={() => router.push({ pathname: '/compare', params: { a: String(check.id) } })} />
-      <Button title={t.deleteCheck} onPress={confirmDelete} variant="secondary" />
+      <Button title={t.compare} icon="compare" onPress={() => router.push({ pathname: '/compare', params: { a: String(check.id) } })} />
+      <Button title={t.deleteCheck} icon="trash" onPress={confirmDelete} variant="secondary" />
     </ScrollView>
   );
 }

@@ -6,6 +6,7 @@ import { Button } from '@/components/Button';
 import { ResultBadge } from '@/components/ResultBadge';
 import { SaveCheck } from '@/components/SaveCheck';
 import { Analysis, AnalysisError, AnalysisErrorCode, analyzeImage } from '@/lib/api';
+import { resultFeedback } from '@/lib/haptics';
 import { deleteQuietly } from '@/lib/image';
 import { t } from '@/lib/strings';
 import { colors, radius } from '@/lib/theme';
@@ -21,7 +22,11 @@ export default function Result() {
   useEffect(() => {
     let cancelled = false;
     analyzeImage(uri).then(
-      (analysis) => !cancelled && setState({ kind: 'done', analysis }),
+      (analysis) => {
+        if (cancelled) return;
+        resultFeedback();
+        setState({ kind: 'done', analysis });
+      },
       (e) => !cancelled && setState({ kind: 'error', code: e instanceof AnalysisError ? e.code : 'unknown' }),
     );
     return () => {
@@ -38,9 +43,7 @@ export default function Result() {
   useEffect(() => () => deleteQuietly(uri), [uri]);
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Image source={{ uri }} style={styles.photo} accessibilityIgnoresInvertColors />
-
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.container}>
       {state.kind === 'loading' && (
         <View style={styles.status}>
           <ActivityIndicator color={colors.primary} />
@@ -50,20 +53,24 @@ export default function Result() {
 
       {state.kind === 'done' && <ResultBadge result={state.analysis.result} label={state.analysis.label} />}
       {state.kind === 'done' && state.analysis.result === 'unsupported' && (
-        <Text style={styles.statusText}>{t.unsupportedHint}</Text>
+        <Text style={styles.hint}>{t.unsupportedHint}</Text>
       )}
       {state.kind === 'done' && state.analysis.result === 'inconclusive' && (
-        <Text style={styles.statusText}>{t.inconclusiveHint}</Text>
+        <Text style={styles.hint}>{t.inconclusiveHint}</Text>
       )}
 
       {state.kind === 'error' && (
         <View style={styles.status}>
-          <Text style={[styles.statusText, { color: colors.danger }]}>{t.errors[state.code]}</Text>
+          <Text selectable style={[styles.statusText, { color: colors.danger }]}>
+            {t.errors[state.code]}
+          </Text>
           {state.code !== 'invalid_image' && state.code !== 'image_too_large' && (
             <Button title={t.retry} onPress={retry} variant="secondary" />
           )}
         </View>
       )}
+
+      <Image source={{ uri }} style={styles.photo} accessibilityIgnoresInvertColors />
 
       <Text style={styles.disclaimer}>{t.disclaimer}</Text>
 
@@ -71,17 +78,26 @@ export default function Result() {
         <SaveCheck tempUri={uri} analysis={state.analysis} />
       )}
 
-      <Button title={t.retake} onPress={() => router.replace('/capture')} />
-      <Button title={t.backHome} onPress={() => router.dismissTo('/')} variant="secondary" />
+      <Button title={t.retake} icon="retake" onPress={() => router.replace('/capture')} />
+      <Button title={t.backHome} icon="home" onPress={() => router.dismissTo('/')} variant="secondary" />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { padding: 20, gap: 16 },
-  photo: { width: '100%', aspectRatio: 1, borderRadius: radius, backgroundColor: colors.border },
+  // A smaller photo keeps the result and the actions on screen without scrolling far.
+  photo: {
+    width: '72%',
+    alignSelf: 'center',
+    aspectRatio: 1,
+    borderRadius: radius,
+    borderCurve: 'continuous',
+    backgroundColor: colors.border,
+  },
   status: { alignItems: 'center', gap: 12, paddingVertical: 8 },
   statusText: { fontSize: 16, color: colors.ink, textAlign: 'center' },
+  hint: { fontSize: 16, lineHeight: 26, color: colors.ink, textAlign: 'center' },
   disclaimer: {
     fontSize: 14,
     lineHeight: 23,
