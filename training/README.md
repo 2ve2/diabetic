@@ -12,9 +12,9 @@
 1. kaggle.com → Create → New Notebook → File → Import Notebook → upload `DiabStep_Training_v4.ipynb`.
 2. Settings: **Accelerator: GPU T4 x2** (or P100), **Internet: On** (needs a phone-verified account).
    Right panel → **Add Input → Datasets** → search `laithjj/diabetic-foot-ulcer-dfu` → add it. Background runs can't attach it through `kagglehub`.
-3. First run, compare model sizes: keep `MODE = "compare"` in the second cell. **Save Version → Save & Run All (Commit)**. It runs in the background, about 3–6 h (the largest model takes most of it).
+3. Compare model sizes (done once, see #11): set `MODE = "compare"` in the second cell. **Save Version → Save & Run All (Commit)**. It runs in the background, about 3–6 h (the largest model takes most of it).
 4. In the finished version, open **Output → report_compare.json**, or read the log. The last line says `BEST: <arch>`.
-5. Second run: set `MODE = "final"` and `ARCH = "<best>"`, then Save & Run All again (about 3–8 h). Outputs: `diabstep_model.onnx`, `thresholds.json`, `report_final.json`, `oof.npz`.
+5. Final run (the default now: `MODE = "final"`, `ARCH = "b0"`): Save & Run All (about 7–9 h). Outputs: `diabstep_model.onnx`, `thresholds.json`, `report_final.json`, `oof.npz`.
 6. Copy `diabstep_model.onnx` and `thresholds.json` into `server/models/`.
 
 ## Run on Colab
@@ -43,5 +43,6 @@ Smoke mode takes about 40 images per source, trains 1 epoch, and skips the two l
 - ONNX output: softmax `[N, 3]` over `classes = ["ulcer", "healthy", "unsupported"]`.
 - Decision: `unsupported` if `p[unsupported] >= t_unsupported`; otherwise `q = p[ulcer] / (p[ulcer] + p[healthy])`, giving `no_signs` (q < t_low), `attention` (q ≥ t_high) or `inconclusive`.
 - Thresholds come from out-of-fold predictions: at most 1% of ulcers in "no signs", at most 1% of healthy skin in "attention", at most 2% of real foot photos rejected.
+- Safety limits on top: `t_low ≤ 0.25`, `t_high ≥ 0.75`, `t_unsupported ≥ 0.5`. On research data the model separates the classes almost perfectly, so data-driven thresholds alone collapse the "inconclusive" zone (the compare run gave t_low = t_high = 0.88). Real phone photos are harder. `thresholds.json` keeps the raw values under `data_driven`.
 
 Some training sources are CC BY-NC, so the model is for non-commercial use only. Sources: `docs/research/evaluation-datasets.md`.

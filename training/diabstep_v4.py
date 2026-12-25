@@ -27,10 +27,10 @@ import os
 
 # "compare": train each architecture on one fixed split and report which is best (~3-6 h on T4).
 # "final":   5-fold CV for ARCH, thresholds, final model on all data, ONNX export (~3-8 h).
-MODE = os.environ.get("DIABSTEP_MODE", "compare")
-ARCH = os.environ.get("DIABSTEP_ARCH", "v2b2")  # used in "final": "b0" | "v2b0" | "v2b2" | "v2s"
+MODE = os.environ.get("DIABSTEP_MODE", "final")
+ARCH = os.environ.get("DIABSTEP_ARCH", "b0")  # used in "final": "b0" | "v2b0" | "v2b2" | "v2s". b0 won the compare run (#11).
 COMPARE_ARCHS = ["b0", "v2b0", "v2b2", "v2s"]
-FOLDS = int(os.environ.get("DIABSTEP_FOLDS", "3" if ARCH == "v2s" else "5"))  # v2s is slow: 3 folds fit in one Kaggle session
+FOLDS = int(os.environ.get("DIABSTEP_FOLDS", "3"))  # 3 folds + final model fit in one 12 h Kaggle session
 
 # Smoke test: tiny subset, 1 epoch, CPU is fine. Used to check the notebook runs end to end.
 SMOKE = os.environ.get("DIABSTEP_SMOKE") == "1"
@@ -56,7 +56,8 @@ from pathlib import Path
 ON_KAGGLE = os.path.exists("/kaggle/working")
 ON_COLAB = "google.colab" in sys.modules or os.path.exists("/content")
 WORK = Path(os.environ.get("DIABSTEP_WORK", "/kaggle/working" if ON_KAGGLE else "/content" if ON_COLAB else "./work"))
-DATA = Path(os.environ.get("DIABSTEP_DATA", WORK / "data"))
+# On Kaggle, keep raw downloads out of /kaggle/working so the Output tab only has results.
+DATA = Path(os.environ.get("DIABSTEP_DATA", "/tmp/diabstep_data" if ON_KAGGLE else WORK / "data"))
 OUT = WORK / "output"
 if ON_COLAB and not ON_KAGGLE and "DIABSTEP_WORK" not in os.environ:
     # Colab sessions can drop: keep outputs and progress on Google Drive so a rerun resumes.
@@ -420,7 +421,9 @@ if scin_csv:
         if hand:
             SCIN_PICK.append((rel, UNSUP, "scin_hands", r["case_id"], "holdout" if held else "cv"))
         else:
-            SCIN_PICK.append((rel, HEALTHY, "scin_foot_conditions", r["case_id"], "holdout"))  # evaluation only
+            # Non-ulcer foot skin from home phone photos. Training on 70% keeps the "home photo" style in the foot
+            # classes too, so the model can't learn "consumer photo = unsupported" from the SCIN hands alone.
+            SCIN_PICK.append((rel, HEALTHY, "scin_foot_conditions", r["case_id"], "holdout" if held else "cv"))
     if LIMIT:
         SCIN_PICK = [SCIN_PICK[i] for i in rng.choice(len(SCIN_PICK), min(2 * LIMIT, len(SCIN_PICK)), replace=False)]
 
@@ -644,7 +647,7 @@ def make_ds(idx, size, training, batch=32):
 # الفئات غير متوازنة، فنعطي كل فئة وزناً عكس حجمها.
 
 # %%
-EPOCHS_HEAD, EPOCHS_FINE = (1, 1) if SMOKE else (8, 25)
+EPOCHS_HEAD, EPOCHS_FINE = (1, 1) if SMOKE else (6, 15)
 
 
 def build(arch):
@@ -703,11 +706,18 @@ def predict(model, idx, size):
 #    - q ≥ `t_high` ← يستدعي الانتباه. نختاره بحيث لا يقع فيه أكثر من 1% من الجلد السليم.
 #    - بينهما ← غير حاسمة.
 # 3. `t_unsupported` نختاره بحيث لا يُرفض أكثر من 2% من صور القدم الحقيقية.
+#
+# **حدود أمان ثابتة:** النموذج يفصل بيانات البحث بشكل شبه كامل، فالحدود المحسوبة منها وحدها تطلع متطرفة
+# (مثلاً t_low = t_high = 0.88 وتختفي منطقة "غير حاسمة"). صور المستخدمين الحقيقية أصعب، فنضمن دائماً:
+# "لا مؤشرات" فقط إذا q < 0.25، و"يستدعي الانتباه" فقط إذا q ≥ 0.75، والرفض فقط إذا احتمال "غير مناسبة" ≥ 0.5.
+# الحدود المحسوبة تقدر تكون أشد من هذي، لكن ما تكون أخف.
 
 # %%
 from sklearn.metrics import roc_auc_score
 
 MAX_FOOT_REJECTED, MIN_SENS, MIN_SPEC = 0.02, 0.99, 0.99
+# Safety limits (see above): data-driven thresholds may be stricter, never looser.
+T_LOW_MAX, T_HIGH_MIN, T_UNSUP_MIN = 0.25, 0.75, 0.5
 
 
 def ulcer_score(P):
@@ -720,14 +730,18 @@ def pick_thresholds(y, P):
     pu = P[:, UNSUP]
     # smallest threshold that rejects at most MAX_FOOT_REJECTED of real foot photos
     t_unsup = float(min([t for t in ts if (pu[foot] >= t).mean() <= MAX_FOOT_REJECTED], default=0.99))
-    keep = pu < t_unsup
+    keep = pu < max(t_unsup, T_UNSUP_MIN)
     q = ulcer_score(P)
     qu, qh = q[keep & (y == ULCER)], q[keep & (y == HEALTHY)]
     lows = [t for t in ts if len(qu) == 0 or (qu >= t).mean() >= MIN_SENS]
     highs = [t for t in ts if len(qh) == 0 or (qh < t).mean() >= MIN_SPEC]
     t_low = float(max(lows)) if lows else 0.01
     t_high = float(min(highs)) if highs else 0.99
-    return {"t_unsupported": t_unsup, "t_low": t_low, "t_high": max(t_low, t_high)}
+    t_low = min(t_low, T_LOW_MAX)
+    t_high = max(t_high, T_HIGH_MIN, t_low)
+    return {"t_unsupported": max(t_unsup, T_UNSUP_MIN), "t_low": t_low, "t_high": t_high,
+            "data_driven": {"t_unsupported": t_unsup, "t_low": float(max(lows)) if lows else 0.01,
+                            "t_high": float(min(highs)) if highs else 0.99}}
 
 
 def zones(P, th):
