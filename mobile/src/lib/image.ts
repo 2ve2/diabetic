@@ -1,6 +1,10 @@
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
+import { decodePng } from './png';
+import { judge, measure, type QualityIssue } from './quality';
+import { QUALITY } from './quality-config';
+
 // The server resizes to 224x224; a bit more keeps detail for the on-device history.
 const OUTPUT_SIZE = 768;
 
@@ -18,6 +22,33 @@ export async function cropToSquare(uri: string, width: number, height: number): 
   const image = await ctx.renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
   return saved.uri;
+}
+
+/**
+ * Check a cropped photo for darkness, glare and blur before upload.
+ * Returns null when the photo is fine, and also when the check itself fails:
+ * a bug here must never stop the user from getting a result.
+ */
+export async function checkQuality(uri: string): Promise<QualityIssue | null> {
+  let small: string | undefined;
+  try {
+    const ctx = ImageManipulator.manipulate(uri);
+    ctx.resize({ width: QUALITY.size, height: QUALITY.size });
+    const image = await ctx.renderAsync();
+    small = (await image.saveAsync({ format: SaveFormat.PNG })).uri;
+    const decoded = decodePng(await new File(small).bytes());
+    if (decoded.width !== QUALITY.size || decoded.height !== QUALITY.size) {
+      // The limits were tuned at QUALITY.size; another size would skew the sharpness score.
+      if (__DEV__) console.warn(`quality check skipped: got ${decoded.width}x${decoded.height}`);
+      return null;
+    }
+    return judge(measure(decoded));
+  } catch (e) {
+    if (__DEV__) console.warn('quality check failed', e);
+    return null;
+  } finally {
+    deleteQuietly(small);
+  }
 }
 
 /** Remove a temporary photo from the cache. Never throws. */
