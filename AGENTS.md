@@ -9,7 +9,7 @@ Mobile app that photographs a diabetic patient's foot and reports visual signs o
   - `app/preprocess.py`: bytes → `[1, 224, 224, 3]` float32 tensor (EXIF rotate, center square crop, bilinear resize, values 0–255, no normalization).
   - `app/model.py`: ONNX session; input name read from `session.get_inputs()[0].name`.
   - `app/config.py`: loads `thresholds.json`. v1: binary model (`t_low`, `t_high`). v2: three classes (`ulcer`, `healthy`, `unsupported`) plus `t_unsupported`. `Thresholds.decide()` holds the decision rule.
-  - `models/`: `diabstep_model.onnx` and `thresholds.json`. Git-ignored; get them from Releases.
+  - `models/`: `diabstep_model.onnx` and `thresholds.json`. Git-ignored. The permanent copy is the GitHub release `model-v4` (also `.keras`, `report_final.json`, `SHA256SUMS`, licence). Locally this folder is the one place for model files: keep the current model's files here (check with `sha256sum -c SHA256SUMS`) and no older versions.
   - `tests/`: pytest, using a generated fake ONNX model (output = mean pixel / 255). One smoke test uses the real model when it is present.
 - `server/scripts/evaluate.py`: scores folders of images (`--stability N`, `--tta`, `--limit K`, `--csv`). Held-out data lives in `server/data/` (git-ignored); sources and licences are in `docs/research/evaluation-datasets.md`.
 - `training/`: model training. Edit `diabstep_v4.py` (percent-format cells) and regenerate `DiabStep_Training_v4.ipynb` with `build_notebook.py`. How to run it on Kaggle: `training/README.md`.
