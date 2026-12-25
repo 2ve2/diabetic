@@ -49,7 +49,7 @@ These results are on research datasets and photos held out from training. They a
 | Home phone photos of hands (SCIN) | 125 | 76% *unsupported* |
 
 - **Across all held-out ulcers:** none classed as *no signs*.
-- **Healthy feet:** 0.9% classed as *needs attention*.
+- **Non-ulcer foot photos (Mendeley and SCIN together):** 0.9% classed as *needs attention*. All of these were SCIN home photos of other skin conditions; the Mendeley healthy feet had none.
 - **AUC (ulcer vs healthy):** 0.998.
 - **Weak spot:** consumer home photos of other skin conditions, the SCIN row above. Tracked in [#16](https://github.com/2ve2/diabetic/issues/16).
 
@@ -109,6 +109,7 @@ Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. In s
 
 ## License
 
-- **Code:** [Apache License 2.0](LICENSE), © 2026 Abdulrahman Matouk. Besides the usual permissions, it grants every user a licence to any patents the contributors hold on their contributions. Anyone who sues over such a patent loses that licence. See also [`NOTICE`](NOTICE).
+- **Code:** [Apache License 2.0](LICENSE), © 2026 Abdulrahman Matouk. Besides the usual permissions, each contributor grants users a licence to their patents that the contribution needs. Anyone who sues claiming the project infringes a patent loses the patent licences it gave them. See also [`NOTICE`](NOTICE).
+- **Name:** "DiabStep AI" is not licensed. Forks and derived apps must use a different name and must not suggest they are endorsed by this project.
 - **Trained model files:** [CC BY-NC 4.0](MODEL_LICENSE.md), non-commercial use only, because some of the training data is non-commercial.
 - **Training data:** each dataset keeps its own terms. [`MODEL_LICENSE.md`](MODEL_LICENSE.md) lists the sources and their terms.

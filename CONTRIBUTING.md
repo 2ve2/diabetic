@@ -39,7 +39,7 @@ Thank you for helping. DiabStep touches people's health, so contributions follow
 
 ## Licensing of contributions
 
-- **Code:** the code is under the [Apache License 2.0](LICENSE). Under its section 5, anything you submit is licensed under the same terms. You don't sign a separate agreement.
+- **Code:** the code is under the [Apache License 2.0](LICENSE). Under its section 5, anything you submit is licensed under the same terms. You don't sign a separate agreement. Contributions offered under any other terms are not accepted.
 - **Patents:** you also grant users a licence to any patents you hold that your contribution needs (section 3).
 - **Copyright:** you keep the copyright on your contribution.
 - **Your right to submit:** only submit work you have the right to submit. Don't paste code from projects whose licence is incompatible with Apache 2.0.
@@ -51,4 +51,4 @@ Thank you for helping. DiabStep touches people's health, so contributions follow
 ## Conduct
 
 - **Be respectful and patient.** The maintainer decides what goes into the project and explains declined proposals.
-- **Security:** report security or privacy problems privately to the maintainer through GitHub. Don't open a public issue for them.
+- **Security:** report security or privacy problems privately. See [`SECURITY.md`](SECURITY.md). Don't open a public issue for them.
