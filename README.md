@@ -1,48 +1,115 @@
 # DiabStep AI
 
-A mobile app that checks photos of the foot for visual signs of diabetic foot ulcers.
+An open-source mobile app that photographs a diabetic patient's foot and reports whether the photo shows visual signs of a foot ulcer.
 
-> **Not a diagnostic tool.** Results are for awareness only and do not replace a doctor.
+> **Not a medical device.** DiabStep reports visual signs for awareness only. It has not been clinically validated, does not diagnose anything and does not replace a doctor. Every result in the app says so.
 
-## Stack
+The app is in Arabic (right-to-left). The code and documentation are in English.
 
-- **App:** React Native (Expo) + TypeScript
-- **Server:** Python + FastAPI + ONNX Runtime
-- **Model:** EfficientNetB0 (TensorFlow/Keras), trained on Google Colab and exported to ONNX
+## What it does
 
-## Model
+- **Check:** frame a close-up of the skin you want to check, inside a square guide. The app rejects photos that are too dark, too bright or blurry before upload. You can also pick a photo from your library.
+- **Result:** one of four results: *no visible signs*, *inconclusive*, *needs attention, see a specialist*, or *unsupported photo, please retake*.
+- **Follow-up:** save checks on the phone, add which foot and a note, and compare a check with an earlier one side by side.
+- **Privacy:**
+  - The analysis server never stores photos or logs them.
+  - The check history stays on the phone (SQLite). It is never uploaded.
+  - There are no accounts.
 
-Binary classifier (ulcer vs. healthy skin). Input: RGB image, 224×224. Output: probability of ulcer, mapped to three results:
+## How it works
 
-| Result | Probability |
+```
+ Phone (Expo app)                               Analysis server (FastAPI)
+ ───────────────                                ─────────────────────────
+ camera / library
+   → square crop (768 px)
+   → quality check on device ──── JPEG ────→   POST /v1/analyze
+                                                 → 224×224 tensor
+                                                 → ONNX model (EfficientNet-B0)
+   result + Arabic label   ←──── JSON ─────     → thresholds.json decides the result
+   → saved on the phone (optional)
+```
+
+- **Model v4:** EfficientNet-B0 with three classes: `ulcer`, `healthy` and `unsupported` (not foot skin).
+- **Decision rule:** a photo is `unsupported` when p(unsupported) ≥ `t_unsupported`. Otherwise q = p(ulcer) / (p(ulcer) + p(healthy)), and:
+  - *no signs* when q < `t_low`
+  - *needs attention* when q ≥ `t_high`
+  - *inconclusive* in between
+- **Thresholds and labels** live only in `thresholds.json`, shipped with the model. v4 uses `t_unsupported` = 0.5, `t_low` = 0.25 and `t_high` = 0.75.
+
+### Results (model v4)
+
+These results are on research datasets and photos held out from training. They are not clinical results.
+
+| Held-out set | Photos | Result |
+|---|---|---|
+| Medetec foot ulcers | 40 | 100% *needs attention* |
+| Phone photos of healthy feet (Mendeley) | 801 | 99.6% *no signs*, 0% *needs attention* |
+| Home phone photos of foot skin conditions (SCIN) | 88 | 35% *no signs*, 16% *inconclusive*, 9% *needs attention*, 40% *unsupported* |
+| Home phone photos of hands (SCIN) | 125 | 76% *unsupported* |
+
+- **Across all held-out ulcers:** none classed as *no signs*.
+- **Non-ulcer foot photos (Mendeley and SCIN together):** 0.9% classed as *needs attention*. All of these were SCIN home photos of other skin conditions; the Mendeley healthy feet had none.
+- **AUC (ulcer vs healthy):** 0.998.
+- **Weak spot:** consumer home photos of other skin conditions, the SCIN row above. Tracked in [#16](https://github.com/2ve2/diabetic/issues/16).
+
+## Getting started
+
+You need the model files: `diabstep_model.onnx` and `thresholds.json`. Git does not hold them. Download them from [Releases](https://github.com/2ve2/diabetic/releases) into `server/models/`, or point `DIABSTEP_MODEL_DIR` at their folder.
+
+### With Nix (recommended)
+
+```sh
+direnv allow                    # or: nix develop
+cd server && pytest             # tests
+uvicorn app.main:app --reload --host 0.0.0.0    # analysis server on :8000
+```
+
+### Without Nix
+
+You need Python 3.12 and [Bun](https://bun.sh).
+
+```sh
+cd server
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
+pytest
+uvicorn app.main:app --reload --host 0.0.0.0
+```
+
+### The app
+
+```sh
+cd mobile
+cp .env.example .env            # set EXPO_PUBLIC_API_URL to this computer's LAN IP
+bun install
+bunx expo start                 # open it in Expo Go (SDK 58) on your phone
+```
+
+The phone and the computer must be on the same network, or connected through a VPN such as Tailscale.
+
+## Repository layout
+
+| Path | What |
 |---|---|
-| No visible signs | below 0.19 |
-| Inconclusive | 0.19 to 0.74 |
-| Needs attention | 0.74 and above |
+| `mobile/` | Expo (SDK 58) app: React Native, TypeScript, Expo Router, Bun |
+| `server/` | FastAPI + ONNX Runtime analysis API, tests, evaluation script |
+| `training/` | Training notebook (run it on Kaggle or Colab) and its source script |
+| `docs/research/` | Dataset research: sources, licences, overlap with training |
 
-5-fold cross-validation on 3,342 images:
+[`AGENTS.md`](AGENTS.md) has the detailed layout, commands, API and project rules.
 
-| Metric | Score |
-|---|---|
-| Sensitivity | 97.3% ± 1.1 |
-| Specificity | 98.2% ± 0.9 |
-| Precision | 98.3% ± 0.9 |
-| F1 | 97.8% ± 0.5 |
-| AUC | 99.8% ± 0.1 |
+## Contributing
 
-These are results on research datasets, not clinical results.
+Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. In short:
 
-Model files (`.onnx`, `.keras`) are not stored in git. They are published in **Releases**.
+- Take an issue labelled [`help wanted`](https://github.com/2ve2/diabetic/labels/help%20wanted) or [`good first issue`](https://github.com/2ve2/diabetic/labels/good%20first%20issue).
+- For a new idea, open a **Proposal** and wait until it is `approved`.
+- Every pull request links an approved issue, passes CI and is reviewed by the maintainer.
 
-## Data sources
+## License
 
-**Kaggle DFU** ([laithjj/diabetic-foot-ulcer-dfu](https://www.kaggle.com/datasets/laithjj/diabetic-foot-ulcer-dfu)):
-
-1. Alzubaidi, L., Fadhel, M. A., Oleiwi, S. R., Al-Shamma, O., & Zhang, J. (2020). DFU_QUTNet: diabetic foot ulcer classification using novel deep convolutional neural network. *Multimedia Tools and Applications*, 79(21), 15655–15677.
-2. Alzubaidi, L., Fadhel, M. A., Al-Shamma, O., Zhang, J., Santamaría, J., & Duan, Y. (2021). Robust application of new deep learning tools: an experimental study in medical imaging. *Multimedia Tools and Applications*, 1–29.
-3. Alzubaidi, L., Fadhel, M. A., Al-Shamma, O., Zhang, J., Santamaría, J., Duan, Y., & Oleiwi, S. R. (2020). Towards a better understanding of transfer learning for medical imaging: a case study. *Applied Sciences*, 10(13), 4523.
-
-**FUSeg: Foot Ulcer Segmentation Challenge** ([uwm-bigdata/wound-segmentation](https://github.com/uwm-bigdata/wound-segmentation)):
-
-4. Wang, C., Anisuzzaman, D. M., Williamson, V., et al. (2020). Fully automatic wound segmentation with deep convolutional neural networks. *Scientific Reports*, 10, 21897. https://doi.org/10.1038/s41598-020-78799-w
-5. FUSeg: The Foot Ulcer Segmentation Challenge. *Information* (2024), 15(3), 140. https://doi.org/10.3390/info15030140
+- **Code:** [Apache License 2.0](LICENSE), © 2026 Abdulrahman Matouk. Besides the usual permissions, each contributor grants users a licence to their patents that the contribution needs. Anyone who sues claiming the project infringes a patent loses the patent licences it gave them. See also [`NOTICE`](NOTICE).
+- **Name:** "DiabStep AI" is not licensed. Forks and derived apps must use a different name and must not suggest they are endorsed by this project.
+- **Trained model files:** [CC BY-NC 4.0](MODEL_LICENSE.md), non-commercial use only, because some of the training data is non-commercial.
+- **Training data:** each dataset keeps its own terms. [`MODEL_LICENSE.md`](MODEL_LICENSE.md) lists the sources and their terms.

@@ -33,6 +33,9 @@ def convert(src: str) -> nbformat.NotebookNode:
             nb.cells.append(nbformat.v4.new_markdown_cell(text))
         else:
             nb.cells.append(nbformat.v4.new_code_cell(body))
+    # Stable cell ids, so rebuilding an unchanged script gives a byte-identical notebook (CI checks this).
+    for i, cell in enumerate(nb.cells):
+        cell.id = f"cell-{i:02d}"
     return nb
 
 

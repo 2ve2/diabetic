@@ -43,7 +43,7 @@ bun test && bunx tsc -p tsconfig.bun.json   # unit tests; tests and scripts have
 ```sh
 nix develop .#training                  # CPU TensorFlow, for notebook smoke tests only
 DIABSTEP_SMOKE=1 DIABSTEP_WORK=/tmp/diabstep-smoke DIABSTEP_MODE=compare python training/diabstep_v4.py
-python training/build_notebook.py training/diabstep_v4.py training/DiabStep_Training_v4.ipynb
+python training/build_notebook.py training/diabstep_v4.py training/DiabStep_Training_v4.ipynb   # commit the regenerated notebook; CI checks it matches
 ```
 
 Model files can live elsewhere: set `DIABSTEP_MODEL_DIR`. Upload limit: `DIABSTEP_MAX_UPLOAD_BYTES` (default 10 MB).
@@ -67,4 +67,6 @@ Model files can live elsewhere: set `DIABSTEP_MODEL_DIR`. Upload limit: `DIABSTE
 - Temporary photos are deleted from the app cache after use. A saved check gets its own copy in the documents folder. The history is not encrypted (SQLCipher would need a development build).
 - Schema changes: bump `SCHEMA_VERSION` in `history.ts` and add a migration step in the same transaction; never drop the user's data.
 - Code, commits, and docs in English; user-facing app text in Arabic.
-- Conventional commit messages (`feat:`, `fix:`, `docs:` …); a hook enforces them.
+- Conventional commit messages (`feat:`, `fix:`, `docs:` …); a local hook and CI enforce them.
+- Code is Apache-2.0 (`LICENSE`, copyright in `NOTICE`); trained model files are CC BY-NC 4.0 (`MODEL_LICENSE.md`) because some training data is non-commercial. Keep `MODEL_LICENSE.md` in step with the training sources.
+- CI (`.github/workflows/ci.yml`) runs on every pull request: server pytest, app `tsc` (app and Bun configs), `expo lint`, `bun test`, notebook-in-sync, commit subjects. `main` only changes through reviewed pull requests.

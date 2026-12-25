@@ -2,7 +2,7 @@
 
 Checked 2026-12-24. Counts and sizes marked "(listed)" come from GitHub tree, GCS, Kaggle or HTTP range listings run for this note, so nothing was downloaded in bulk. Everything else is quoted from the cited page. No credentials were used.
 
-Training data, for reference: Kaggle `laithjj/diabetic-foot-ulcer-dfu` `DFU/Patches` (512 Abnormal + 543 Normal = 1055, listed) and FUSeg `train` + `validation` (810 + 200 images, listed).
+Training data at the time of this note (model v3): Kaggle `laithjj/diabetic-foot-ulcer-dfu` `DFU/Patches` (512 Abnormal + 543 Normal = 1055, listed) and FUSeg `train` + `validation` (810 + 200 images, listed). Model v4 later trained on more of the sources below; the current list is in [`MODEL_LICENSE.md`](../../MODEL_LICENSE.md).
 
 ---
 

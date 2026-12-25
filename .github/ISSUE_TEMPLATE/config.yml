@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contributing guide
+    url: https://github.com/2ve2/diabetic/blob/main/CONTRIBUTING.md
+    about: Read this first. Ideas are discussed and approved before any code is written.
+  - name: Report a security or privacy problem
+    url: https://github.com/2ve2/diabetic/security/advisories/new
+    about: Report it privately, not as a public issue.
