@@ -1,6 +1,7 @@
+import { SegmentedControl } from '@expo/ui/community/segmented-control';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import type { Analysis } from '@/lib/api';
@@ -9,6 +10,9 @@ import { t } from '@/lib/strings';
 import { colors, radius } from '@/lib/theme';
 
 type Props = { tempUri: string; analysis: Analysis };
+
+// Optional; nothing is selected until the user picks a foot. Right comes first (on the right, RTL).
+const SIDES: FootSide[] = ['right', 'left'];
 
 export function SaveCheck({ tempUri, analysis }: Props) {
   const db = useSQLiteContext();
@@ -33,18 +37,13 @@ export function SaveCheck({ tempUri, analysis }: Props) {
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{t.footSide}</Text>
-      <View style={styles.row}>
-        {(['right', 'left'] as const).map((s) => (
-          <Pressable
-            key={s}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: side === s }}
-            onPress={() => setSide(side === s ? null : s)}
-            style={[styles.chip, side === s && styles.chipOn]}>
-            <Text style={[styles.chipText, side === s && { color: '#fff' }]}>{t[s]}</Text>
-          </Pressable>
-        ))}
-      </View>
+      <SegmentedControl
+        values={SIDES.map((s) => t[s])}
+        selectedIndex={side ? SIDES.indexOf(side) : -1}
+        onChange={(e) => setSide(SIDES[e.nativeEvent.selectedSegmentIndex] ?? null)}
+        accessibilityLabel={t.footSide}
+        style={styles.segmented}
+      />
       <TextInput
         value={note}
         onChangeText={setNote}
@@ -71,16 +70,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   label: { fontSize: 15, fontWeight: '600', color: colors.ink, textAlign: 'left' },
-  row: { flexDirection: 'row', gap: 8 },
-  chip: {
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-  },
-  chipOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  chipText: { fontSize: 15, color: colors.ink },
+  segmented: { minHeight: 32 },
   input: {
     minHeight: 48,
     borderRadius: 10,
