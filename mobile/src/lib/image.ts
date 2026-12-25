@@ -1,6 +1,7 @@
 import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
+import { frameToPhoto, type Rect } from './frame';
 import { decodePng } from './png';
 import { judge, measure, type QualityIssue } from './quality';
 import { QUALITY } from './quality-config';
@@ -9,22 +10,31 @@ import { QUALITY } from './quality-config';
 const OUTPUT_SIZE = 768;
 
 /**
- * Crop the center square of a photo and shrink it.
- * The camera preview is a square view showing the center of the sensor image,
- * so the center square of the photo is what the user saw inside the frame.
+ * Crop a square from a photo and shrink it.
+ * With `preview`, the square is what the guide frame covered on the camera preview
+ * (see `frameToPhoto`). Without it, the center square (photos picked from the library).
  * Pass 0 for an unknown width or height.
  */
-export async function cropToSquare(uri: string, width: number, height: number): Promise<string> {
+export async function cropToSquare(
+  uri: string,
+  width: number,
+  height: number,
+  preview?: { view: { width: number; height: number }; frame: Rect },
+): Promise<string> {
   if (!width || !height) {
     // The image picker may not know the size; read it from the image.
     const probe = await ImageManipulator.manipulate(uri).renderAsync();
     width = probe.width;
     height = probe.height;
   }
+  const photo = { width, height };
   const side = Math.min(width, height);
+  const region = preview
+    ? frameToPhoto(photo, preview.view, preview.frame)
+    : { x: Math.floor((width - side) / 2), y: Math.floor((height - side) / 2), size: side };
   const ctx = ImageManipulator.manipulate(uri);
   ctx
-    .crop({ originX: Math.floor((width - side) / 2), originY: Math.floor((height - side) / 2), width: side, height: side })
+    .crop({ originX: region.x, originY: region.y, width: region.size, height: region.size })
     .resize({ width: OUTPUT_SIZE, height: OUTPUT_SIZE });
   const image = await ctx.renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 });
