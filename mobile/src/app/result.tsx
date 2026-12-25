@@ -52,6 +52,9 @@ export default function Result() {
       {state.kind === 'done' && state.analysis.result === 'unsupported' && (
         <Text style={styles.statusText}>{t.unsupportedHint}</Text>
       )}
+      {state.kind === 'done' && state.analysis.result === 'inconclusive' && (
+        <Text style={styles.statusText}>{t.inconclusiveHint}</Text>
+      )}
 
       {state.kind === 'error' && (
         <View style={styles.status}>
