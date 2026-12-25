@@ -1,5 +1,10 @@
 # DiabStep AI
 
+[![CI](https://github.com/2ve2/diabetic/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/2ve2/diabetic/actions/workflows/ci.yml)
+[![Code license: Apache 2.0](https://img.shields.io/badge/code-Apache%202.0-blue)](LICENSE)
+[![Model license: CC BY-NC 4.0](https://img.shields.io/badge/model-CC%20BY--NC%204.0-lightgrey)](MODEL_LICENSE.md)
+[![Model release](https://img.shields.io/github/v/release/2ve2/diabetic?label=model)](https://github.com/2ve2/diabetic/releases/tag/model-v4)
+
 An open-source mobile app that photographs a diabetic patient's foot and reports whether the photo shows visual signs of a foot ulcer.
 
 > [!IMPORTANT]
@@ -17,21 +22,30 @@ The app is in Arabic (right-to-left). The code and documentation are in English.
 ## How it works
 
 ```mermaid
-flowchart LR
-    subgraph capture["On the phone"]
-        A["Camera or<br/>photo library"] --> B["Square crop"] --> C["Quality check"]
+sequenceDiagram
+    actor User
+    participant App as Phone app
+    participant API as Analysis server
+    User->>App: Take or pick a photo
+    App->>App: Crop a square and check its quality
+    App->>API: POST /v1/analyze (JPEG)
+    API->>API: Run the ONNX model, apply thresholds.json
+    API-->>App: Result and Arabic label (JSON)
+    App-->>User: Show the result and the disclaimer
+    opt User saves the check
+        App->>App: Store it in the on-phone history
     end
-    subgraph server["On the server"]
-        D["ONNX model<br/>EfficientNet-B0"] --> E["thresholds.json<br/>picks the result"]
-    end
-    subgraph result["Back on the phone"]
-        F["Result screen"] --> G[("History,<br/>optional")]
-    end
-    C -- "JPEG" --> D
-    E -- "JSON" --> F
 ```
 
-Model v4 has three classes: ulcer, healthy and unsupported (not foot skin). With q = p(ulcer) / (p(ulcer) + p(healthy)), the result is:
+The server keeps nothing: the photo exists only in memory while it is analysed.
+
+Model v4 has three classes: ulcer, healthy and unsupported (not foot skin). The ulcer score compares only the two skin classes:
+
+```math
+q = \frac{p(\text{ulcer})}{p(\text{ulcer}) + p(\text{healthy})}
+```
+
+The result follows from the scores, checked from top to bottom:
 
 | Result | When (v4 thresholds) |
 |---|---|

@@ -17,7 +17,7 @@ The trained model files are `diabstep_model.onnx`, `diabstep_model.keras` and `t
 
 **Not a medical device.** The model reports visual signs only. It has not been clinically validated and must not be used to diagnose or treat anyone.
 
-The name "DiabStep AI" is not licensed with the model or the code. See [`NOTICE`](NOTICE).
+The name "DiabStep AI" is not licensed with the model or the code. See [NOTICE](NOTICE).
 
 ## Training data (model v4)
 
@@ -36,7 +36,7 @@ The name "DiabStep AI" is not licensed with the model or the code. See [`NOTICE`
 
 **Evaluation only:** [Medetec](https://www.medetec.co.uk/files/medetec-images.html) foot ulcers were held out and never trained on. They are free for education and training, keeping the copyright notice. About 30% of SCIN cases were also held out.
 
-Per-dataset counts, licence quotes and overlap notes are in [`docs/research/evaluation-datasets.md`](docs/research/evaluation-datasets.md).
+Per-dataset counts, licence quotes and overlap notes are in [docs/research/evaluation-datasets.md](docs/research/evaluation-datasets.md).
 
 ## Citations
 
