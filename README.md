@@ -28,14 +28,12 @@ sequenceDiagram
     participant App as Phone app
     participant API as Analysis server
     User->>App: Take or pick a photo
-    App->>App: Crop a square and check its quality
+    Note over App: Crop a square<br/>and check its quality
     App->>API: POST /v1/analyze (JPEG)
-    API->>API: Run the ONNX model, apply thresholds.json
+    Note over API: Run the ONNX model,<br/>then apply thresholds.json
     API-->>App: Result and Arabic label (JSON)
-    App-->>User: Show the result and the disclaimer
-    opt User saves the check
-        App->>App: Store it in the on-phone history
-    end
+    App-->>User: Result and disclaimer
+    Note over App: Optional: save the check<br/>in the on-phone history
 ```
 
 The server keeps nothing: the photo exists only in memory while it is analysed.
