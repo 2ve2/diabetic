@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo/ui": "~58.2.1",
     "expo": "~58.1.5",
     "expo-camera": "~58.0.15",
     "expo-constants": "~58.0.16",
