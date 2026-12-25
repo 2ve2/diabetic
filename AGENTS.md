@@ -16,7 +16,8 @@ Mobile app that photographs a diabetic patient's foot and reports visual signs o
 - `mobile/`: Expo (SDK 58, React Native + TypeScript) app, Expo Router, Bun. Arabic only, RTL forced.
   - `src/app/`: screens (`index` home, `capture`, `result`, `history`, `check/[id]`, `compare`). Non-route code lives outside `src/app/`.
   - `src/lib/history.ts`: on-device history (SQLite `diabstep.db` via `SQLiteProvider` in `_layout.tsx`; photos in `Paths.document/checks/`, stored by file name only).
-  - `src/lib/api.ts`: calls `/v1/analyze`; `src/lib/image.ts`: center square crop; `src/lib/strings.ts`: all Arabic UI text.
+  - `src/lib/api.ts`: calls `/v1/analyze`; `src/lib/image.ts`: center square crop and the pre-upload quality check; `src/lib/strings.ts`: all Arabic UI text.
+  - `src/lib/quality.ts` (brightness, Laplacian sharpness), `png.ts` (pure-JS PNG decoder on fflate), `quality-config.ts` (the limits). Pure TypeScript, tested with `bun test`; tuned with `scripts/quality/` (see its README).
   - `mobile/AGENTS.md`: Expo's own rules (install packages with `bunx @expo/agent-cli install`, check docs before using Expo APIs).
 
 ## Commands
@@ -35,6 +36,7 @@ cp .env.example .env                    # set EXPO_PUBLIC_API_URL to this comput
 bun install
 bunx expo start                         # open in Expo Go (SDK 58)
 bunx @expo/agent-cli typecheck && bunx @expo/agent-cli lint
+bun test && bunx tsc -p tsconfig.bun.json   # unit tests; tests and scripts have their own tsconfig (Bun types clash with RN)
 ```
 
 ```sh
@@ -60,6 +62,7 @@ Model files can live elsewhere: set `DIABSTEP_MODEL_DIR`. Upload limit: `DIABSTE
 - In the training script, run ONNX conversion and onnxruntime checks in subprocesses: importing onnxruntime after TensorFlow segfaults in some builds.
 - Follow-up history lives on the user's phone only.
 - Every result screen shows the medical disclaimer (`t.disclaimer`).
+- The photo quality check fails open: if it errors, the photo is analysed anyway. Its limits are deliberately loose; change them only after re-running `scripts/quality/`.
 - Temporary photos are deleted from the app cache after use. A saved check gets its own copy in the documents folder. The history is not encrypted (SQLCipher would need a development build).
 - Schema changes: bump `SCHEMA_VERSION` in `history.ts` and add a migration step in the same transaction; never drop the user's data.
 - Code, commits, and docs in English; user-facing app text in Arabic.
