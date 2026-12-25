@@ -29,7 +29,7 @@ export const t = {
   flash: 'الفلاش',
   flashTurnOn: 'تشغيل الفلاش',
   flashTurnOff: 'إطفاء الفلاش',
-  pickFailed: 'تعذّر فتح الصورة. جرّب صورة أخرى.',
+  photoFailed: 'تعذّر تجهيز الصورة. حاول مرة أخرى أو اختر صورة أخرى.',
   cameraPermissionTitle: 'نحتاج إذن الكاميرا',
   cameraPermissionBody: 'يستخدم التطبيق الكاميرا لتصوير القدم فقط. لا تُحفظ الصورة على الخادم.',
   grantPermission: 'السماح باستخدام الكاميرا',

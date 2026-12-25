@@ -12,8 +12,15 @@ const OUTPUT_SIZE = 768;
  * Crop the center square of a photo and shrink it.
  * The camera preview is a square view showing the center of the sensor image,
  * so the center square of the photo is what the user saw inside the frame.
+ * Pass 0 for an unknown width or height.
  */
 export async function cropToSquare(uri: string, width: number, height: number): Promise<string> {
+  if (!width || !height) {
+    // The image picker may not know the size; read it from the image.
+    const probe = await ImageManipulator.manipulate(uri).renderAsync();
+    width = probe.width;
+    height = probe.height;
+  }
   const side = Math.min(width, height);
   const ctx = ImageManipulator.manipulate(uri);
   ctx
