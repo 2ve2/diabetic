@@ -1,0 +1,43 @@
+name: Proposal
+description: Suggest a feature, design change, model or dataset change, or a new dependency. Wait for approval before writing code.
+title: "Proposal: "
+labels: ["proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Explain the idea first. The maintainer will approve it (label `approved`) or decline it with a reason.
+        Please don't open a pull request until it is approved.
+  - type: textarea
+    id: what
+    attributes:
+      label: What do you want to change?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why? Who does it help?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How do you plan to do it?
+      description: Files or areas you would touch, new dependencies, data sources and their licences, screenshots or sketches.
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks and alternatives
+      description: Privacy, medical wording, app size, anything that could go wrong, and other ways to do it.
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Project rules
+      options:
+        - label: I have read CONTRIBUTING.md and will wait for approval before writing code.
+          required: true
+        - label: This keeps the app non-diagnostic, keeps photos off the server and the history on the phone.
+          required: true

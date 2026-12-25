@@ -101,14 +101,11 @@ The phone and the computer must be on the same network, or connected through a V
 
 ## Contributing
 
-Contributions are welcome. Look for issues labelled [`good first issue`](https://github.com/2ve2/diabetic/labels/good%20first%20issue) or [`help wanted`](https://github.com/2ve2/diabetic/labels/help%20wanted).
+Contributions are welcome. Read [`CONTRIBUTING.md`](CONTRIBUTING.md) first. In short:
 
-- **Workflow:** fork the repository, work on a branch and open a pull request against `main`.
-- **Commit messages:** follow [Conventional Commits](https://www.conventionalcommits.org/), for example `feat(mobile): …` or `fix(server): …`.
-- **Checks:** CI runs the server tests, the app typecheck, lint and unit tests, and a notebook sync check. They must pass.
-- **Review:** every pull request needs the maintainer's review before it is merged.
-- **Project rules:** read the Rules section of [`AGENTS.md`](AGENTS.md). For example: the server never stores images, the history stays on the phone, and all user-facing text is Arabic in `mobile/src/lib/strings.ts`.
-- **Medical claims:** a change must not make the app sound like a diagnostic tool.
+- Take an issue labelled [`help wanted`](https://github.com/2ve2/diabetic/labels/help%20wanted) or [`good first issue`](https://github.com/2ve2/diabetic/labels/good%20first%20issue).
+- For a new idea, open a **Proposal** and wait until it is `approved`.
+- Every pull request links an approved issue, passes CI and is reviewed by the maintainer.
 
 ## License
 
