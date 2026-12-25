@@ -33,9 +33,7 @@ sequenceDiagram
     Note over API: Run the ONNX model,<br/>then apply thresholds.json
     API-->>App: Result and Arabic label (JSON)
     App-->>User: Result and disclaimer
-    opt The user saves the check
-        Note over App: Store it in the<br/>on-phone history
-    end
+    Note over App: Optional: save the check<br/>in the on-phone history
 ```
 
 The server keeps nothing: the photo exists only in memory while it is analysed.
