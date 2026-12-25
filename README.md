@@ -3,7 +3,7 @@
 [![CI](https://github.com/2ve2/diabetic/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/2ve2/diabetic/actions/workflows/ci.yml)
 [![Code license: Apache 2.0](https://img.shields.io/badge/code-Apache%202.0-blue)](LICENSE)
 [![Model license: CC BY-NC 4.0](https://img.shields.io/badge/model-CC%20BY--NC%204.0-lightgrey)](MODEL_LICENSE.md)
-[![Model release](https://img.shields.io/github/v/release/2ve2/diabetic?label=model)](https://github.com/2ve2/diabetic/releases/tag/model-v4)
+[![Model release](https://img.shields.io/github/v/release/2ve2/diabetic?label=release)](https://github.com/2ve2/diabetic/releases/tag/model-v4)
 
 An open-source mobile app that photographs a diabetic patient's foot and reports whether the photo shows visual signs of a foot ulcer.
 
@@ -23,6 +23,7 @@ The app is in Arabic (right-to-left). The code and documentation are in English.
 
 ```mermaid
 sequenceDiagram
+    autonumber
     actor User
     participant App as Phone app
     participant API as Analysis server
@@ -62,8 +63,8 @@ Photos held out from training. These are research datasets, not clinical results
 
 | Held-out set | Photos | No signs | Inconclusive | Needs attention | Unsupported |
 |---|--:|--:|--:|--:|--:|
-| Foot ulcers (Medetec) | 40 | 0% | 0% | 100% | 0% |
-| Healthy feet, phone photos (Mendeley) | 801 | 99.6% | 0.2% | 0% | 0.1% |
+| Foot ulcers (Medetec) | 40 | 0.0% | 0.0% | 100.0% | 0.0% |
+| Healthy feet, phone photos (Mendeley) | 801 | 99.6% | 0.2% | 0.0% | 0.1% |
 | Foot skin conditions, home photos (SCIN) | 88 | 35.2% | 15.9% | 9.1% | 39.8% |
 | Hands, home photos (SCIN) | 125 | 12.0% | 6.4% | 5.6% | 76.0% |
 
