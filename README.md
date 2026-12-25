@@ -28,13 +28,13 @@ sequenceDiagram
     participant App as Phone app
     participant API as Analysis server
     User->>App: Take or pick a photo
-    App->>App: Crop a square and check its quality
+    Note over App: Crop a square<br/>and check its quality
     App->>API: POST /v1/analyze (JPEG)
-    API->>API: Run the ONNX model, apply thresholds.json
+    Note over API: Run the ONNX model,<br/>then apply thresholds.json
     API-->>App: Result and Arabic label (JSON)
-    App-->>User: Show the result and the disclaimer
-    opt User saves the check
-        App->>App: Store it in the on-phone history
+    App-->>User: Result and disclaimer
+    opt The user saves the check
+        Note over App: Store it in the<br/>on-phone history
     end
 ```
 
