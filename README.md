@@ -18,15 +18,17 @@ The app is in Arabic (right-to-left). The code and documentation are in English.
 
 ```mermaid
 flowchart LR
-    subgraph phone["Phone (Expo app)"]
-        A["Camera or<br/>photo library"] --> B["Square crop<br/>768 px"] --> C["Quality check<br/>on the phone"]
-        H["Result screen"] --> I[("History<br/>on the phone")]
+    subgraph capture["On the phone"]
+        A["Camera or<br/>photo library"] --> B["Square crop"] --> C["Quality check"]
     end
-    subgraph server["Analysis server (FastAPI)"]
+    subgraph server["On the server"]
         D["ONNX model<br/>EfficientNet-B0"] --> E["thresholds.json<br/>picks the result"]
     end
+    subgraph result["Back on the phone"]
+        F["Result screen"] --> G[("History,<br/>optional")]
+    end
     C -- "JPEG" --> D
-    E -- "JSON" --> H
+    E -- "JSON" --> F
 ```
 
 Model v4 has three classes: ulcer, healthy and unsupported (not foot skin). With q = p(ulcer) / (p(ulcer) + p(healthy)), the result is:
