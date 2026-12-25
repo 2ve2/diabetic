@@ -1,11 +1,14 @@
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/Button';
+import { Icon } from '@/components/Icon';
 import { ResultBadge } from '@/components/ResultBadge';
-import { Check, deleteAllChecks, formatDate, listChecks, photoUri } from '@/lib/history';
+import { type Check, deleteAllChecks, formatDate, listChecks, photoUri } from '@/lib/history';
 import { t } from '@/lib/strings';
+import { startCheck } from '@/lib/tips';
 import { colors, radius } from '@/lib/theme';
 
 export default function History() {
@@ -51,8 +54,23 @@ export default function History() {
       <FlatList
         data={checks ?? []}
         keyExtractor={(c) => String(c.id)}
+        contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.list}
-        ListEmptyComponent={checks ? <Text style={styles.empty}>{t.historyEmpty}</Text> : undefined}
+        ListEmptyComponent={
+          checks ? (
+            <View style={styles.empty}>
+              <Icon name="history" color={colors.muted} size={44} />
+              <Text style={styles.emptyText}>{t.historyEmpty}</Text>
+              <Button
+                title={t.startCheck}
+                icon="camera"
+                onPress={startCheck}
+              />
+            </View>
+          ) : (
+            <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
+          )
+        }
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"
@@ -68,6 +86,7 @@ export default function History() {
                 </Text>
               )}
             </View>
+            <Icon name="forward" color={colors.muted} size={16} />
           </Pressable>
         )}
       />
@@ -77,12 +96,14 @@ export default function History() {
 
 const styles = StyleSheet.create({
   list: { padding: 20, gap: 12 },
-  empty: { fontSize: 16, lineHeight: 26, color: colors.muted, textAlign: 'center', marginTop: 40 },
+  empty: { alignItems: 'stretch', gap: 16, marginTop: 40 },
+  emptyText: { fontSize: 16, lineHeight: 26, color: colors.muted, textAlign: 'center' },
   row: {
     flexDirection: 'row',
     gap: 12,
     backgroundColor: colors.surface,
     borderRadius: radius,
+    borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: colors.border,
     padding: 10,

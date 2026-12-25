@@ -24,6 +24,7 @@ export default function RootLayout() {
         <Stack.Screen name="history" options={{ title: t.history }} />
         <Stack.Screen name="check/[id]" options={{ title: t.checkTitle }} />
         <Stack.Screen name="compare" options={{ title: t.compareTitle }} />
+        <Stack.Screen name="tips" options={{ title: t.tipsTitle }} />
       </Stack>
     </SQLiteProvider>
   );
