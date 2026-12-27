@@ -15,6 +15,7 @@ Mobile app that photographs a diabetic patient's foot and reports visual signs o
 - `training/`: model training. Edit `diabstep_v4.py` (percent-format cells) and regenerate `DiabStep_Training_v4.ipynb` with `build_notebook.py`. How to run it on Kaggle: `training/README.md`.
 - `mobile/`: Expo (SDK 58, React Native + TypeScript) app, Expo Router, Bun. Arabic only, RTL forced.
   - `src/app/`: screens (`index` home, `capture` full-screen 3:4 camera with flash and gallery pick, `result`, `history`, `check/[id]`, `compare`, `tips` photo tips, shown before the first check). Non-route code lives outside `src/app/`.
+  - `src/components/TipArt.tsx`: the drawings of the photo tips screen (`react-native-svg`, theme colours, decorative).
   - `src/components/Icon.tsx`: every icon, by name (SF Symbols on iOS, Material Symbols on Android via `expo-symbols`). `src/lib/haptics.ts`: light haptics, iOS only.
   - `src/lib/history.ts`: on-device history (SQLite `diabstep.db` via `SQLiteProvider` in `_layout.tsx`; photos in `Paths.document/checks/`, stored by file name only).
   - `src/lib/api.ts`: calls `/v1/analyze`; `src/lib/image.ts`: square crop (the guide frame's area via `frame.ts`, or the center for library photos) and the pre-upload quality check; `src/lib/strings.ts`: all Arabic UI text.

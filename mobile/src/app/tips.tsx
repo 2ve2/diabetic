@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { Icon } from '@/components/Icon';
+import { PhotoExamples, TipArt } from '@/components/TipArt';
 import { t } from '@/lib/strings';
 import { colors, radius } from '@/lib/theme';
 import { markTipsSeen } from '@/lib/tips';
@@ -18,12 +18,11 @@ export default function Tips() {
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.container}>
       <Text style={styles.intro}>{t.tipsIntro}</Text>
+      <PhotoExamples />
 
       {t.tips.map((tip) => (
         <View key={tip.title} style={styles.tip}>
-          <View style={styles.iconWrap}>
-            <Icon name={tip.icon} color={colors.primary} size={24} />
-          </View>
+          <TipArt name={tip.icon} />
           <View style={styles.tipText}>
             <Text style={styles.tipTitle}>{tip.title}</Text>
             <Text style={styles.tipBody}>{tip.body}</Text>
@@ -46,21 +45,13 @@ const styles = StyleSheet.create({
   tip: {
     flexDirection: 'row',
     gap: 14,
-    alignItems: 'flex-start',
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderRadius: radius,
     borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: colors.border,
     padding: 14,
-  },
-  iconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   tipText: { flex: 1, gap: 4 },
   tipTitle: { fontSize: 16, fontWeight: '700', color: colors.ink, textAlign: 'left' },
