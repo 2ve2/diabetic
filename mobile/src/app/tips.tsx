@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   tip: {
     flexDirection: 'row',
     gap: 14,
-    alignItems: 'flex-start',
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderRadius: radius,
     borderCurve: 'continuous',
